@@ -1102,6 +1102,24 @@ class CloudHandler(BaseHTTPRequestHandler):
         is_head = self.command == "HEAD"
 
         try:
+            # Built-in Web Admin Console (static UI; all mutations require superadmin Bearer token)
+            if self.command in ("GET", "HEAD") and parts in ([], ["admin"]):
+                html_path = Path(__file__).parent / "web" / "index.html"
+                body = html_path.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header(
+                    "Content-Security-Policy",
+                    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+                )
+                self.end_headers()
+                if not is_head:
+                    self.wfile.write(body)
+                return
+
             # Health
             if self.command in ("GET", "HEAD") and parts in (["health"], ["v1", "health"]):
                 return self.respond_json(

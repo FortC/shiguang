@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>拾光 · 云端账号管理控制台</title>
+  <style>
+    :root {
+      --bg: #f5f5f3;
+      --surface: #ffffff;
+      --surface-2: #f0f0ee;
+      --ink: #17181a;
+      --ink-2: #55585f;
+      --ink-3: #8a8e96;
+      --line: #e4e4e1;
+      --line-soft: #ededeb;
+      --accent: #bb7326;
+      --accent-soft: #fdf7ee;
+      --jade: #2c6a5e;
+      --jade-soft: #e2efe9;
+      --danger: #c0392b;
+      --danger-soft: #fdecea;
+      --radius: 14px;
+      --shadow: 0 2px 8px rgba(20, 22, 26, 0.05), 0 12px 28px -18px rgba(20, 22, 26, 0.16);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1012;
+        --surface: #191b1e;
+        --surface-2: #23262a;
+        --ink: #f2f2ef;
+        --ink-2: #a9adb4;
+        --ink-3: #71767e;
+        --line: #2a2d32;
+        --line-soft: #212429;
+        --accent: #e6a957;
+        --accent-soft: #241c11;
+        --jade: #57a795;
+        --jade-soft: #16302b;
+        --danger: #e35f45;
+        --danger-soft: #2d1815;
+        --shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; background: none; }
+    .hidden { display: none !important; }
+
+    /* Brand mark */
+    .mark {
+      width: 34px; height: 34px; border-radius: 10px; flex: none;
+      background: linear-gradient(180deg, #27323f 0%, #3b2e20 55%, #171009 100%);
+      position: relative; overflow: hidden; display: inline-block;
+    }
+    .mark::before {
+      content: ""; position: absolute; left: 50%; top: 56%; width: 16px; height: 16px;
+      transform: translate(-50%, -50%); border-radius: 50%;
+      background: radial-gradient(circle at 45% 35%, #ffedbe, #e8a344 65%, #9e5519);
+    }
+    .mark::after {
+      content: ""; position: absolute; left: -4px; right: -4px; bottom: 0; height: 11px;
+      background: #171009; border-top: 1.5px solid rgba(255, 233, 196, 0.78);
+      border-radius: 50% 50% 0 0 / 4px 4px 0 0;
+    }
+
+    /* Login screen */
+    .login-wrap {
+      min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    }
+    .login-card {
+      width: 100%; max-width: 380px; padding: 28px 26px;
+      border-radius: 20px; background: var(--surface); box-shadow: var(--shadow);
+      border: 1px solid var(--line-soft);
+    }
+    .login-hd { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .login-hd h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    .login-hd p { margin: 2px 0 0; font-size: 12px; color: var(--ink-3); }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field label { font-size: 12px; color: var(--ink-2); }
+    .field input {
+      height: 42px; padding: 0 12px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--line-soft); outline: none;
+    }
+    .field input:focus { border-color: var(--accent); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 40px; padding: 0 16px; border-radius: 10px; font-weight: 500;
+      transition: opacity .15s ease, transform .12s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary { background: var(--ink); color: var(--bg); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-ghost { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line-soft); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { height: 32px; padding: 0 11px; font-size: 12px; border-radius: 8px; }
+    .full { width: 100%; }
+    .err-msg { color: var(--danger); font-size: 12px; margin: 0 0 12px; min-height: 18px; }
+
+    /* App layout */
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--surface); border-bottom: 1px solid var(--line-soft);
+      padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .tb-left { display: flex; align-items: center; gap: 11px; }
+    .tb-title b { display: block; font-size: 15px; }
+    .tb-title span { font-size: 11.5px; color: var(--ink-3); }
+    .tb-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .admin-pill {
+      padding: 5px 11px; border-radius: 999px; font-size: 12px;
+      background: var(--accent-soft); color: var(--accent); font-weight: 600;
+    }
+
+    .main { max-width: 1120px; margin: 0 auto; padding: 20px; }
+
+    /* Stats cards */
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+    .stat {
+      padding: 16px 18px; border-radius: var(--radius);
+      background: var(--surface); box-shadow: var(--shadow); border: 1px solid var(--line-soft);
+    }
+    .stat span { font-size: 12px; color: var(--ink-3); }
+    .stat b { display: block; margin-top: 6px; font-size: 22px; font-variant-numeric: tabular-nums; }
+    .stat small { display: block; margin-top: 2px; font-size: 11px; color: var(--ink-3); }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .search-in {
+      flex: 1; min-width: 210px; height: 40px; padding: 0 13px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--line); outline: none;
+    }
+    .search-in:focus { border-color: var(--accent); }
+    .seg {
+      display: inline-flex; padding: 3px; border-radius: 10px; background: var(--surface-2);
+    }
+    .seg button {
+      height: 32px; padding: 0 12px; border-radius: 8px; font-size: 12.5px; color: var(--ink-2);
+    }
+    .seg button.on { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+    /* Table panel */
+    .panel {
+      border-radius: var(--radius); background: var(--surface);
+      box-shadow: var(--shadow); border: 1px solid var(--line-soft); overflow: hidden;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 760px; }
+    th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+    th { font-size: 11.5px; font-weight: 600; color: var(--ink-3); background: var(--surface-2); letter-spacing: 0.04em; }
+    tr:last-child td { border-bottom: 0; }
+    tr.disabled-row { opacity: .62; }
+    .u-cell { display: flex; align-items: center; gap: 10px; }
+    .u-av {
+      width: 34px; height: 34px; border-radius: 10px; flex: none;
+      display: grid; place-items: center; font-weight: 600;
+      background: var(--surface-2); color: var(--ink-2);
+    }
+    .u-av.super { background: var(--accent-soft); color: var(--accent); }
+    .u-name { font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .u-sub { font-size: 12px; color: var(--ink-3); }
+    .tag {
+      font-size: 10.5px; padding: 1px 7px; border-radius: 999px; font-weight: 600;
+    }
+    .tag-super { background: var(--accent-soft); color: var(--accent); }
+    .tag-ok { background: var(--jade-soft); color: var(--jade); }
+    .tag-off { background: var(--surface-2); color: var(--ink-3); }
+    .tag-ban { background: var(--danger-soft); color: var(--danger); }
+
+    /* Toggle switch */
+    .switch-wrap { display: inline-flex; align-items: center; gap: 8px; }
+    .sw {
+      width: 44px; height: 24px; border-radius: 12px; background: var(--line);
+      position: relative; transition: background-color .18s ease;
+    }
+    .sw::after {
+      content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
+      border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.22);
+      transition: transform .18s ease;
+    }
+    .sw.on { background: var(--jade); }
+    .sw.on::after { transform: translateX(20px); }
+    .sw:disabled { opacity: .55; cursor: not-allowed; }
+
+    /* Quota bar */
+    .q-wrap { min-width: 165px; }
+    .q-bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-bottom: 5px; }
+    .q-bar i { display: block; height: 100%; background: var(--jade); }
+    .q-bar i.high { background: var(--danger); }
+    .q-txt { font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+    .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+    .empty-row td { text-align: center; padding: 40px 16px; color: var(--ink-3); }
+
+    /* Modal */
+    .modal-mask {
+      position: fixed; inset: 0; z-index: 50; background: rgba(15, 16, 18, 0.55);
+      backdrop-filter: blur(3px); display: grid; place-items: center; padding: 16px;
+    }
+    .modal {
+      width: 100%; max-width: 420px; padding: 22px; border-radius: 18px;
+      background: var(--surface); box-shadow: var(--shadow); border: 1px solid var(--line-soft);
+    }
+    .modal-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .modal-hd h2 { margin: 0; font-size: 16px; }
+    .modal-close { width: 30px; height: 30px; border-radius: 50%; background: var(--surface-2); color: var(--ink-2); }
+    .check-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 10px; background: var(--surface-2); margin-bottom: 14px;
+    }
+    .modal-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+    .divider { height: 1px; background: var(--line-soft); margin: 16px 0; }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
+      z-index: 80; padding: 10px 18px; border-radius: 999px;
+      background: var(--ink); color: var(--bg); font-size: 13px;
+      box-shadow: var(--shadow); max-width: 90vw;
+    }
+    .foot { text-align: center; padding: 24px 12px 32px; font-size: 12px; color: var(--ink-3); }
+  </style>
+</head>
+<body>
+  <!-- 登录视图 -->
+  <section id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="login-hd">
+        <span class="mark" aria-hidden="true"></span>
+        <div>
+          <h1>拾光 · 云端账号管理</h1>
+          <p>发布服务器云端保存权限控制台（每账号上限 1 GB）</p>
+        </div>
+      </div>
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginUser">超级管理员账号</label>
+          <input id="loginUser" autocomplete="username" placeholder="请输入超级管理员账号" required />
+        </div>
+        <div class="field">
+          <label for="loginPass">登录密码</label>
+          <input id="loginPass" type="password" autocomplete="current-password" placeholder="请输入密码" required />
+        </div>
+        <p id="loginErr" class="err-msg"></p>
+        <button id="loginBtn" type="submit" class="btn btn-primary full">登录控制台</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 管理主视图 -->
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <div class="tb-left">
+        <span class="mark" aria-hidden="true"></span>
+        <div class="tb-title">
+          <b>拾光 · 云端账号管理控制台</b>
+          <span>独立发布服务器存储 · 单账号上限 1 GB · SHA-256 增量去重</span>
+        </div>
+      </div>
+      <div class="tb-right">
+        <span id="adminBadge" class="admin-pill"></span>
+        <button id="openPwdBtn" class="btn btn-ghost btn-sm">修改密码</button>
+        <button id="logoutBtn" class="btn btn-ghost btn-sm">退出登录</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="stats">
+        <div class="stat">
+          <span>注册账号总数</span>
+          <b id="stUsers">-</b>
+          <small id="stActive">活跃 -</small>
+        </div>
+        <div class="stat">
+          <span>已开通云端保存</span>
+          <b id="stCloud">-</b>
+          <small>一键勾选即可实时开关</small>
+        </div>
+        <div class="stat">
+          <span>云端总占用空间</span>
+          <b id="stUsed">-</b>
+          <small id="stSnaps">快照 - 份 · 照片块 - 个</small>
+        </div>
+        <div class="stat">
+          <span>发布服务器可用磁盘</span>
+          <b id="stDisk">-</b>
+          <small>每账号硬上限 1.00 GB</small>
+        </div>
+      </section>
+
+      <section class="toolbar">
+        <input id="searchInput" class="search-in" placeholder="按账号名或昵称搜索…" />
+        <div class="seg" id="filterSeg">
+          <button data-filter="all" class="on">全部</button>
+          <button data-filter="enabled">已开通云端</button>
+          <button data-filter="disabled">未开通</button>
+        </div>
+        <button id="refreshBtn" class="btn btn-ghost">刷新</button>
+        <button id="openCreateBtn" class="btn btn-accent">+ 新建账号</button>
+      </section>
+
+      <section class="panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>账号与昵称</th>
+                <th>云端保存权限</th>
+                <th>云端已用 / 配额上限</th>
+                <th>快照与同步</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="userTbody">
+              <tr class="empty-row"><td colspan="5">正在加载账号列表…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <p class="foot">Shiguang Cloud Admin · 数据存储于发布服务器 `/var/lib/shiguang-cloud`</p>
+    </main>
+  </div>
+
+  <!-- 新建账号弹窗 -->
+  <div id="createModal" class="modal-mask hidden">
+    <div class="modal">
+      <div class="modal-hd">
+        <h2>新建拾光账号</h2>
+        <button class="modal-close" data-close="createModal">✕</button>
+      </div>
+      <form id="createForm">
+        <div class="field">
+          <label for="cUser">登录账号（3–32 位字母/数字/下划线）</label>
+          <input id="cUser" maxlength="32" required />
+        </div>
+        <div class="field">
+          <label for="cNick">昵称（选填）</label>
+          <input id="cNick" maxlength="24" />
+        </div>
+        <div class="field">
+          <label for="cPass">初始密码（至少 6 位）</label>
+          <input id="cPass" type="password" minlength="6" maxlength="128" required />
+        </div>
+        <div class="check-row">
+          <span>创建后立即开通云端保存</span>
+          <button type="button" id="cCloudSw" class="sw on" aria-pressed="true"></button>
+        </div>
+        <div class="field">
+          <label for="cQuota">云端容量配额（MB，最大 1024 MB = 1 GB）</label>
+          <input id="cQuota" type="number" min="1" max="1024" value="1024" required />
+        </div>
+        <div class="modal-acts">
+          <button type="button" class="btn btn-ghost" data-close="createModal">取消</button>
+          <button type="submit" id="createSubmit" class="btn btn-primary">确认创建</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 管理单个账号弹窗 -->
+  <div id="editModal" class="modal-mask hidden">
+    <div class="modal">
+      <div class="modal-hd">
+        <h2 id="editTitle">管理账号</h2>
+        <button class="modal-close" data-close="editModal">✕</button>
+      </div>
+      <form id="editForm">
+        <div class="field">
+          <label for="eNick">昵称</label>
+          <input id="eNick" maxlength="24" />
+        </div>
+        <div class="field">
+          <label for="eQuota">云端容量配额（MB，最大 1024 MB = 1 GB）</label>
+          <input id="eQuota" type="number" min="1" max="1024" required />
+        </div>
+        <div class="field">
+          <label for="ePass">重置密码（留空则不修改）</label>
+          <input id="ePass" type="password" minlength="6" maxlength="128" placeholder="输入 6 位以上新密码" />
+        </div>
+        <button type="submit" id="editSubmit" class="btn btn-primary full">保存配置修改</button>
+      </form>
+      <div class="divider"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="clearCloudBtn" class="btn btn-ghost full">清空该账号云端数据</button>
+        <button id="toggleActiveBtn" class="btn btn-ghost full">禁用该账号</button>
+        <button id="deleteUserBtn" class="btn btn-danger full">永久删除该账号及云端数据</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 修改超管密码弹窗 -->
+  <div id="pwdModal" class="modal-mask hidden">
+    <div class="modal">
+      <div class="modal-hd">
+        <h2>修改超级管理员密码</h2>
+        <button class="modal-close" data-close="pwdModal">✕</button>
+      </div>
+      <form id="pwdForm">
+        <div class="field">
+          <label for="pOld">原密码</label>
+          <input id="pOld" type="password" required />
+        </div>
+        <div class="field">
+          <label for="pNew">新密码（至少 6 位）</label>
+          <input id="pNew" type="password" minlength="6" maxlength="128" required />
+        </div>
+        <div class="field">
+          <label for="pNew2">确认新密码</label>
+          <input id="pNew2" type="password" minlength="6" maxlength="128" required />
+        </div>
+        <div class="modal-acts">
+          <button type="button" class="btn btn-ghost" data-close="pwdModal">取消</button>
+          <button type="submit" class="btn btn-primary">确认修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    (function () {
+      const TOKEN_KEY = 'shiguang_admin_token';
+      const basePath = window.location.pathname.replace(/\/admin\/?$/, '').replace(/\/+$/, '');
+      const api = (p) => basePath + p;
+
+      let token = sessionStorage.getItem(TOKEN_KEY) || '';
+      let currentUser = null;
+      let usersCache = [];
+      let filterCloud = 'all';
+      let searchTimer = null;
+      let editingUser = null;
+      let createCloudOn = true;
+      let toastTimer = null;
+
+      const $ = (id) => document.getElementById(id);
+
+      function showToast(msg, ms = 2400) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), ms);
+      }
+
+      function fmtBytes(n) {
+        const v = Math.max(0, Number(n) || 0);
+        if (v < 1024) return v + ' B';
+        if (v < 1048576) return (v / 1024).toFixed(1) + ' KB';
+        if (v < 1073741824) return (v / 1048576).toFixed(1) + ' MB';
+        return (v / 1073741824).toFixed(2) + ' GB';
+      }
+
+      function fmtTime(iso) {
+        if (!iso) return '暂无同步';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return iso;
+        const p = (x) => String(x).padStart(2, '0');
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+      }
+
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      async function req(method, path, body) {
+        const headers = {};
+        if (token) headers['Authorization'] = 'Bearer ' + token;
+        if (body !== undefined) headers['Content-Type'] = 'application/json';
+        const res = await fetch(api(path), {
+          method,
+          headers,
+          body: body !== undefined ? JSON.stringify(body) : undefined,
+          cache: 'no-store',
+        });
+        const text = await res.text();
+        let data = {};
+        try { data = text ? JSON.parse(text) : {}; } catch { data = { error: text }; }
+        if (!res.ok) {
+          if (res.status === 401 && path !== '/v1/auth/login') {
+            signOutLocal('登录已失效，请重新登录');
+          }
+          throw new Error(data.error || ('请求失败 HTTP ' + res.status));
+        }
+        return data;
+      }
+
+      function signOutLocal(reason) {
+        token = '';
+        currentUser = null;
+        sessionStorage.removeItem(TOKEN_KEY);
+        $('appView').classList.add('hidden');
+        $('loginView').classList.remove('hidden');
+        if (reason) $('loginErr').textContent = reason;
+      }
+
+      function enterApp(user) {
+        currentUser = user;
+        $('adminBadge').textContent = `超级管理员 @${user.username}`;
+        $('loginView').classList.add('hidden');
+        $('appView').classList.remove('hidden');
+        loadAll();
+      }
+
+      async function loadAll() {
+        try {
+          const qs = new URLSearchParams();
+          const q = $('searchInput').value.trim();
+          if (q) qs.set('q', q);
+          if (filterCloud !== 'all') qs.set('cloud', filterCloud);
+          const suffix = qs.toString() ? '?' + qs.toString() : '';
+
+          const [ov, list] = await Promise.all([
+            req('GET', '/v1/admin/overview'),
+            req('GET', '/v1/admin/users' + suffix),
+          ]);
+          $('stUsers').textContent = ov.total_users;
+          $('stActive').textContent = `活跃 ${ov.active_users} 个`;
+          $('stCloud').textContent = ov.cloud_enabled_users;
+          $('stUsed').textContent = fmtBytes(ov.total_used_bytes);
+          $('stSnaps').textContent = `快照 ${ov.total_snapshots} 份 · 照片块 ${ov.total_blobs} 个`;
+          $('stDisk').textContent = fmtBytes(ov.server_disk_free);
+          usersCache = list.users || [];
+          renderUsers();
+        } catch (err) {
+          showToast(err.message || '加载失败');
+        }
+      }
+
+      function renderUsers() {
+        const tbody = $('userTbody');
+        if (!usersCache.length) {
+          tbody.innerHTML = '<tr class="empty-row"><td colspan="5">暂无符合条件的账号</td></tr>';
+          return;
+        }
+        tbody.innerHTML = usersCache.map((u) => {
+          const isSuper = u.role === 'superadmin';
+          const pct = u.quota_bytes ? Math.min(100, (u.used_bytes / u.quota_bytes) * 100) : 0;
+          const av = esc((u.nickname || u.username || '光').slice(0, 1).toUpperCase());
+          return `
+            <tr class="${u.active ? '' : 'disabled-row'}">
+              <td>
+                <div class="u-cell">
+                  <div class="u-av ${isSuper ? 'super' : ''}">${av}</div>
+                  <div>
+                    <div class="u-name">
+                      ${esc(u.nickname)}
+                      ${isSuper ? '<span class="tag tag-super">超级管理员</span>' : ''}
+                      ${!u.active ? '<span class="tag tag-ban">已禁用</span>' : ''}
+                    </div>
+                    <div class="u-sub">@${esc(u.username)} · 创建于 ${esc(fmtTime(u.created_at))}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="switch-wrap">
+                  <button
+                    class="sw ${u.cloud_enabled ? 'on' : ''}"
+                    data-toggle-cloud="${u.id}"
+                    ${isSuper ? 'disabled title="超级管理员始终拥有云端权限"' : ''}
+                  ></button>
+                  <span class="tag ${u.cloud_enabled ? 'tag-ok' : 'tag-off'}">
+                    ${u.cloud_enabled ? '已开通' : '未开通'}
+                  </span>
+                </div>
+              </td>
+              <td>
+                <div class="q-wrap">
+                  <div class="q-bar"><i class="${pct > 85 ? 'high' : ''}" style="width:${pct.toFixed(1)}%"></i></div>
+                  <div class="q-txt">${fmtBytes(u.used_bytes)} / ${fmtBytes(u.quota_bytes)} (${pct.toFixed(1)}%)</div>
+                </div>
+              </td>
+              <td>
+                <div style="font-size:12.5px;">${u.snapshot_count} 份快照 · ${u.blob_count} 块</div>
+                <div class="u-sub">${esc(fmtTime(u.last_sync_at))}</div>
+              </td>
+              <td>
+                <div class="acts">
+                  <button class="btn btn-ghost btn-sm" data-manage="${u.id}">管理</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Event delegation for table buttons
+      $('userTbody').addEventListener('click', async (e) => {
+        const toggleBtn = e.target.closest('[data-toggle-cloud]');
+        if (toggleBtn && !toggleBtn.disabled) {
+          const uid = Number(toggleBtn.dataset.toggleCloud);
+          const u = usersCache.find((x) => x.id === uid);
+          if (!u) return;
+          toggleBtn.disabled = true;
+          try {
+            const next = !u.cloud_enabled;
+            await req('PATCH', `/v1/admin/users/${uid}`, { cloud_enabled: next });
+            showToast(next ? `已为 @${u.username} 开通云端保存（1 GB）` : `已关闭 @${u.username} 的云端保存权限`);
+            await loadAll();
+          } catch (err) {
+            showToast(err.message);
+            toggleBtn.disabled = false;
+          }
+          return;
+        }
+        const manageBtn = e.target.closest('[data-manage]');
+        if (manageBtn) {
+          const uid = Number(manageBtn.dataset.manage);
+          const u = usersCache.find((x) => x.id === uid);
+          if (u) openEditModal(u);
+        }
+      });
+
+      function openEditModal(u) {
+        editingUser = u;
+        $('editTitle').textContent = `管理账号 @${u.username}`;
+        $('eNick').value = u.nickname || '';
+        $('eQuota').value = Math.max(1, Math.min(1024, Math.round(u.quota_bytes / 1048576)));
+        $('ePass').value = '';
+        $('clearCloudBtn').textContent = `清空该账号云端数据（${fmtBytes(u.used_bytes)}）`;
+        const isSuper = u.role === 'superadmin';
+        $('toggleActiveBtn').classList.toggle('hidden', isSuper);
+        $('deleteUserBtn').classList.toggle('hidden', isSuper);
+        $('toggleActiveBtn').textContent = u.active ? '禁用该账号' : '重新启用该账号';
+        $('editModal').classList.remove('hidden');
+      }
+
+      // Modal close buttons
+      document.querySelectorAll('[data-close]').forEach((btn) => {
+        btn.addEventListener('click', () => $(btn.dataset.close).classList.add('hidden'));
+      });
+
+      // Login form
+      $('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        $('loginErr').textContent = '';
+        $('loginBtn').disabled = true;
+        try {
+          const res = await req('POST', '/v1/auth/login', {
+            username: $('loginUser').value.trim(),
+            password: $('loginPass').value,
+          });
+          if (res.user.role !== 'superadmin') {
+            throw new Error('仅超级管理员账号可登录管理控制台');
+          }
+          token = res.access_token;
+          sessionStorage.setItem(TOKEN_KEY, token);
+          $('loginPass').value = '';
+          enterApp(res.user);
+        } catch (err) {
+          $('loginErr').textContent = err.message || '登录失败';
+        } finally {
+          $('loginBtn').disabled = false;
+        }
+      });
+
+      // Filter & search
+      $('filterSeg').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-filter]');
+        if (!btn) return;
+        filterCloud = btn.dataset.filter;
+        $('filterSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === btn));
+        loadAll();
+      });
+      $('searchInput').addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(loadAll, 200);
+      });
+      $('refreshBtn').addEventListener('click', loadAll);
+
+      // Create user
+      $('openCreateBtn').addEventListener('click', () => {
+        $('createForm').reset();
+        $('cQuota').value = '1024';
+        createCloudOn = true;
+        $('cCloudSw').classList.add('on');
+        $('createModal').classList.remove('hidden');
+      });
+      $('cCloudSw').addEventListener('click', () => {
+        createCloudOn = !createCloudOn;
+        $('cCloudSw').classList.toggle('on', createCloudOn);
+      });
+      $('createForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        $('createSubmit').disabled = true;
+        try {
+          const mb = Math.max(1, Math.min(1024, Math.round(Number($('cQuota').value) || 1024)));
+          await req('POST', '/v1/admin/users', {
+            username: $('cUser').value.trim(),
+            nickname: $('cNick').value.trim(),
+            password: $('cPass').value,
+            cloud_enabled: createCloudOn,
+            quota_bytes: mb * 1048576,
+          });
+          $('createModal').classList.add('hidden');
+          showToast('账号创建成功');
+          await loadAll();
+        } catch (err) {
+          showToast(err.message);
+        } finally {
+          $('createSubmit').disabled = false;
+        }
+      });
+
+      // Edit user
+      $('editForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!editingUser) return;
+        $('editSubmit').disabled = true;
+        try {
+          const mb = Math.max(1, Math.min(1024, Math.round(Number($('eQuota').value) || 1024)));
+          const patch = { nickname: $('eNick').value.trim(), quota_bytes: mb * 1048576 };
+          const pw = $('ePass').value;
+          if (pw) patch.password = pw;
+          await req('PATCH', `/v1/admin/users/${editingUser.id}`, patch);
+          $('editModal').classList.add('hidden');
+          showToast('账号配置已保存');
+          await loadAll();
+        } catch (err) {
+          showToast(err.message);
+        } finally {
+          $('editSubmit').disabled = false;
+        }
+      });
+
+      $('clearCloudBtn').addEventListener('click', async () => {
+        if (!editingUser) return;
+        if (!confirm(`确认清空 @${editingUser.username} 的全部云端快照和照片（${fmtBytes(editingUser.used_bytes)}）？此操作不可恢复。`)) return;
+        try {
+          await req('DELETE', `/v1/admin/users/${editingUser.id}/cloud-data`);
+          $('editModal').classList.add('hidden');
+          showToast('已清空该账号云端数据');
+          await loadAll();
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+
+      $('toggleActiveBtn').addEventListener('click', async () => {
+        if (!editingUser) return;
+        const next = !editingUser.active;
+        if (!confirm(next ? `确认重新启用 @${editingUser.username}？` : `确认禁用 @${editingUser.username}？禁用后将立即下线。`)) return;
+        try {
+          await req('PATCH', `/v1/admin/users/${editingUser.id}`, { active: next });
+          $('editModal').classList.add('hidden');
+          showToast(next ? '账号已启用' : '账号已禁用');
+          await loadAll();
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+
+      $('deleteUserBtn').addEventListener('click', async () => {
+        if (!editingUser) return;
+        if (!confirm(`确认永久删除账号 @${editingUser.username} 及其全部云端备份？此操作不可恢复！`)) return;
+        try {
+          await req('DELETE', `/v1/admin/users/${editingUser.id}`);
+          $('editModal').classList.add('hidden');
+          showToast(`已删除账号 @${editingUser.username}`);
+          await loadAll();
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+
+      // Change own password
+      $('openPwdBtn').addEventListener('click', () => {
+        $('pwdForm').reset();
+        $('pwdModal').classList.remove('hidden');
+      });
+      $('pwdForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if ($('pNew').value !== $('pNew2').value) {
+          showToast('两次输入的新密码不一致');
+          return;
+        }
+        try {
+          const res = await req('POST', '/v1/auth/change-password', {
+            old_password: $('pOld').value,
+            new_password: $('pNew').value,
+          });
+          token = res.access_token;
+          sessionStorage.setItem(TOKEN_KEY, token);
+          $('pwdModal').classList.add('hidden');
+          showToast('超级管理员密码已修改');
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+
+      $('logoutBtn').addEventListener('click', async () => {
+        try { await req('POST', '/v1/auth/logout'); } catch {}
+        signOutLocal('');
+      });
+
+      // Auto resume session
+      (async function init() {
+        if (!token) return;
+        try {
+          const res = await req('GET', '/v1/auth/me');
+          if (res.user && res.user.role === 'superadmin') {
+            enterApp(res.user);
+            return;
+          }
+        } catch {}
+        signOutLocal('');
+      })();
+    })();
+  </script>
+</body>
+</html>

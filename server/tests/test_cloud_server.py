@@ -71,6 +71,13 @@ class CloudServerTest(unittest.TestCase):
         self.assertEqual(body["status"], "ok")
         self.assertEqual(body["default_quota_bytes"], DEFAULT_QUOTA_BYTES)
 
+    def test_web_admin_console_served(self):
+        status, body = self.req("GET", "/")
+        self.assertEqual(status, 200)
+        html = body.decode("utf-8")
+        self.assertIn("拾光 · 云端账号管理控制台", html)
+        self.assertIn("/v1/admin/users", html)
+
     def test_full_account_permission_cloud_quota_and_gc_flow(self):
         # 1. Superadmin login
         st, admin_login = self.req("POST", "/v1/auth/login", {"username": "admin_root", "password": "RootPass@2026"})

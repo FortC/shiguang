@@ -18,7 +18,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 - **灰度更新功能**：接入自建 DownloadCenter 灰度发布服务，基于本机随机匿名 UUID 计算确定性分组（0–99），支持正式版（`stable`）/ 尝鲜版（`beta`）双通道切换、启动静默检查与手动检查；Android 端新增原生 `AppUpdaterPlugin`，支持应用内流式下载、SHA-256 校验与系统安装器拉起。
 - **本地化存储、备份与还原中心（`/backup`）**：支持本机空间占用统计与持久化存储申请、SHA-256 校验本机快照库（保留最近 10 份）、Android 10+ 直写手机 `Download/拾光备份/` 公共目录（`BackupStoragePlugin`，卸载不丢备份）、系统分享导出，以及还原预览与三种策略（智能合并保留较新 / 备份优先合并 / 覆盖还原前自动生成本机安全快照）。
-- **账号体系与 1 GB 云端保存（`/account`、`/admin`、`server/shiguang_cloud`）**：新增离线优先的可选账号体系与基于独立发布服务器的零依赖 Python 3 + SQLite 云端备份服务；支持超级管理员控制台管理全部注册账号并一键开通或关闭指定账号的云端保存权限；采用照片 SHA-256 去重增量同步与孤儿块自动 GC，严格执行单账号 1 GB 容量上限。
+- **账号体系与 1 GB 云端保存（`/account`、`/admin`、`server/shiguang_cloud`）**：新增离线优先的可选账号体系与基于独立发布服务器的零依赖 Python 3 + SQLite 云端备份服务；同时提供**App 内超级管理员控制台**与**发布服务器独立 Web 云端账号管理页面**，支持一键开通或关闭指定账号的云端保存权限、调整 1 GB 以内配额与查看容量统计；采用照片 SHA-256 去重增量同步与孤儿块自动 GC，严格执行单账号 1 GB 容量上限。
 - **关于与联系作者页面（`/about`）**：动态读取运行时版本号，完整展示作者、邮箱、主页、开源仓库与问题反馈入口。
 
 ### Changed
