@@ -1,0 +1,28 @@
+node_modules
+dist
+.DS_Store
+*.local
+
+# vite 读取配置时留下的临时文件
+vite.config.ts.timestamp-*
+
+# Android（Capacitor）
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+android/.idea
+android/capacitor-cordova-android-plugins/build
+*.log
+
+# Python 服务端缓存与本地测试数据库
+__pycache__/
+*.pyc
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# easy-publish-check 项目配置
+.easy-publish.json
+
+# 交付物：release/ 里的 APK 有意提交，方便直接下载

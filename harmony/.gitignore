@@ -1,0 +1,21 @@
+/node_modules
+/oh_modules
+/local.properties
+/.idea
+**/build
+/.hvigor
+.cxx
+/.clangd
+/.clang-format
+/.clang-tidy
+**/.test
+/.appanalyzer
+
+# 签名材料：DevEco 配自动签名后会在工程根生成，属于私有凭据，绝不能入库
+*.p12
+*.cer
+*.p7b
+*.csr
+
+# 前端构建产物：由 npm run harmony 生成，不入库
+/entry/src/main/resources/rawfile/www

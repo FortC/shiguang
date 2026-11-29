@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 拾光品牌色（与 src/styles/theme.css 的 CSS 变量一一对应） -->
+    <color name="bg">#F5F5F3</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="ink">#17181A</color>
+    <!-- 品牌琥珀：取自图标里的落日 -->
+    <color name="accent">#BB7326</color>
+
+    <!-- 应用内第一帧底色（浅色主题） -->
+    <color name="window_bg">#F5F5F3</color>
+    <!-- 启动屏底色：与图标同一套暮色，进入应用后再切浅色 -->
+    <color name="splash_bg">#141009</color>
+</resources>

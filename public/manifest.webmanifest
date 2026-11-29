@@ -1,0 +1,41 @@
+{
+  "name": "拾光 · 一天一页，拾起微光",
+  "short_name": "拾光",
+  "description": "一本只属于你的照片日记：一天一页，颜色由当天的照片决定。全部数据只存本机，不联网、不上传、无账号。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./#/today",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#141009",
+  "theme_color": "#141009",
+  "orientation": "portrait",
+  "categories": ["lifestyle", "photo", "productivity"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

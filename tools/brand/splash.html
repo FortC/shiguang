@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 100%; height: 100%; overflow: hidden; }
+      body {
+        background: radial-gradient(120% 90% at 50% 30%, #1b1710 0%, #141009 58%, #0d0906 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-family: 'HarmonyOS Sans SC', 'MiSans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .mark { width: 452px; height: 452px; margin-bottom: -18px; }
+      .mark svg { display: block; width: 100%; height: 100%; }
+      .name {
+        font-size: 78px;
+        letter-spacing: 0.22em;
+        text-indent: 0.22em;
+        color: #fdf8f0;
+        font-weight: 300;
+        margin-top: 4px;
+      }
+      .rule {
+        width: 96px;
+        height: 4px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, rgba(232, 163, 68, 0), #e8a344, rgba(232, 163, 68, 0));
+        margin-top: 34px;
+      }
+      .sub {
+        font-size: 25px;
+        letter-spacing: 0.26em;
+        text-indent: 0.26em;
+        color: #8c8175;
+        margin-top: 28px;
+        font-weight: 300;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mark">
+      <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="halo" cx="50%" cy="62%" r="50%">
+            <stop offset="18%" stop-color="#EAA646" stop-opacity="0.2" />
+            <stop offset="100%" stop-color="#EAA646" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="sun" x1="400" y1="330" x2="640" y2="800" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFEDBE" />
+            <stop offset="38%" stop-color="#E8A344" />
+            <stop offset="100%" stop-color="#9E5519" />
+          </linearGradient>
+          <!-- 白色保留、黑色挖空：太阳与光晕只在「地平线以上」可见 -->
+          <mask id="above">
+            <rect width="1024" height="1024" fill="#fff" />
+            <path d="M-30 648Q512 710 1054 648L1054 1120L-30 1120Z" fill="#000" />
+          </mask>
+        </defs>
+
+        <circle cx="512" cy="562" r="352" fill="url(#halo)" mask="url(#above)" />
+        <circle cx="512" cy="546" r="204" fill="url(#sun)" mask="url(#above)" />
+        <path
+          d="M126 660Q512 712 898 660"
+          fill="none"
+          stroke="#FFE9C4"
+          stroke-width="7"
+          stroke-linecap="round"
+          opacity="0.85"
+        />
+      </svg>
+    </div>
+    <div class="name">拾光</div>
+    <div class="rule"></div>
+    <div class="sub">一天一页，拾起微光</div>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "shiguang",
+  "version": "2.1.6",
+  "ohos": {
+    "org": "huawei",
+    "buildTool": "hvigor",
+    "directoryLevel": "project"
+  },
+  "description": "拾光 · 鸿蒙版",
+  "repository": {},
+  "license": "MIT"
+}

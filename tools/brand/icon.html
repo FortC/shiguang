@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #141009; }
+      svg { display: block; width: 100%; height: 100%; }
+    </style>
+  </head>
+  <body>
+    <!--
+      启动器图标母版 1024×1024
+      构成：暮蓝夜空 → 暖金落日 → 弧线地平线 → 水面倒影
+      含义：拾光 —— 一天的太阳沉下去，被你收好
+      配色：#27323F 暮蓝 / #E8A344 琥珀 / #9E5519 深赭 / #0C0906 地平线以下
+    -->
+    <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#27323F" />
+          <stop offset="38%" stop-color="#3B2E20" />
+          <stop offset="63%" stop-color="#171009" />
+          <stop offset="100%" stop-color="#171009" />
+        </linearGradient>
+        <radialGradient id="halo" cx="50%" cy="60%" r="50%">
+          <stop offset="14%" stop-color="#EAA646" stop-opacity="0.17" />
+          <stop offset="100%" stop-color="#EAA646" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="soft" cx="50%" cy="60%" r="50%">
+          <stop offset="48%" stop-color="#FFC97A" stop-opacity="0.32" />
+          <stop offset="100%" stop-color="#FFC97A" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="sun" x1="440" y1="460" x2="620" y2="800" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#FFEDBE" />
+          <stop offset="38%" stop-color="#E8A344" />
+          <stop offset="100%" stop-color="#9E5519" />
+        </linearGradient>
+        <linearGradient id="rim" x1="110" y1="0" x2="914" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#FFE9C4" stop-opacity="0" />
+          <stop offset="50%" stop-color="#FFF3DC" stop-opacity="1" />
+          <stop offset="100%" stop-color="#FFE9C4" stop-opacity="0" />
+        </linearGradient>
+        <radialGradient id="touch" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#FFF8E8" stop-opacity="0.8" />
+          <stop offset="100%" stop-color="#FFF8E8" stop-opacity="0" />
+        </radialGradient>
+        <filter id="b15" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="15" /></filter>
+        <filter id="b9" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9" /></filter>
+      </defs>
+
+      <!-- 暮色天空 -->
+      <rect width="1024" height="1024" fill="url(#sky)" />
+
+      <!-- 大范围气辉 -->
+      <circle cx="512" cy="616" r="430" fill="url(#halo)" />
+      <!-- 太阳外圈柔光 -->
+      <circle cx="512" cy="622" r="238" fill="url(#soft)" />
+
+      <!-- 落日 -->
+      <circle cx="512" cy="622" r="178" fill="url(#sun)" />
+
+      <!-- 地平线以下 -->
+      <path d="M-30 668Q512 736 1054 668L1054 1064L-30 1064Z" fill="#0C0906" />
+
+      <!-- 水面倒影 -->
+      <ellipse cx="512" cy="762" rx="158" ry="20" fill="#E8A344" opacity="0.2" filter="url(#b15)" />
+
+      <!-- 地平线亮边 -->
+      <path d="M-30 668Q512 736 1054 668" fill="none" stroke="url(#rim)" stroke-width="5" stroke-linecap="round" />
+
+      <!-- 日与地平线接触处的大气折射高光 -->
+      <ellipse cx="512" cy="706" rx="152" ry="12" fill="url(#touch)" filter="url(#b9)" />
+    </svg>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "拾光主模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "一天一页，拾起微光"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "拾光"
+    },
+    {
+      "name": "vibrate_reason",
+      "value": "轻触反馈，让翻页和保存有手感"
+    }
+  ]
+}

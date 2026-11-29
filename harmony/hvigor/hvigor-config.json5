@@ -1,0 +1,13 @@
+{
+  "modelVersion": "5.0.0",
+  "dependencies": {
+    "@ohos/hvigor": "6.26.20",
+    "@ohos/hvigor-ohos-plugin": "6.26.20"
+  },
+  "execution": {},
+  "logging": {
+    "level": "info"
+  },
+  "debugging": {},
+  "nodeOptions": {}
+}

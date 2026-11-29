@@ -1,0 +1,10 @@
+{
+  "app": {
+    "bundleName": "com.shiguang.diary",
+    "vendor": "shiguang",
+    "versionCode": 15,
+    "versionName": "2.4.0",
+    "icon": "$media:layered_image",
+    "label": "$string:app_name"
+  }
+}

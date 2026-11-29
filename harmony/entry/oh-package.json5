@@ -1,0 +1,9 @@
+{
+  "name": "entry",
+  "version": "2.1.6",
+  "description": "拾光主模块",
+  "main": "",
+  "author": "shiguang",
+  "license": "MIT",
+  "dependencies": {}
+}

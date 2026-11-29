@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  相机插件拍照时会把原图临时写到 getExternalFilesDir(Pictures)，
+  再通过 FileProvider 把这个 URI 交给系统相机 App 写入。
+  这里把应用私有目录的四种形态全部映射一遍，
+  避免个别定制 ROM 上 getUriForFile 找不到对应 root 而直接失败（表现为「点了拍照没反应」）。
+-->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <external-path name="my_images" path="." />
+    <external-files-path name="my_ext_files" path="." />
+    <external-cache-path name="my_ext_cache" path="." />
+    <files-path name="my_files" path="." />
+    <cache-path name="my_cache_images" path="." />
+</paths>

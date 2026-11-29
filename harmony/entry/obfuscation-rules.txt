@@ -1,0 +1,2 @@
+# 暂时不开启混淆：HAP 里主要是 ArkTS 桥接代码，变量名混淆收益低、排查成本高
+# 需要时把 build-profile.json5 里的 enable 改成 true，并按需补 -keep 规则

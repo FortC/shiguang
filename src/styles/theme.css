@@ -1,0 +1,619 @@
+/* ============================================================
+   拾光 v2 · 设计系统
+
+   视觉主张：
+   「界面是暗房，照片才是主角。」
+   —— 冷白 / 墨黑两套底色都做到近乎无彩，把色彩完全让给照片；
+      唯一的品牌色是琥珀（取自落日），只出现在「今天」「选中」「记录」这类
+      有意义的点上，不做装饰性使用。危险动作用正红，与品牌色刻意分开。
+   —— UI 一律无衬线（更接近系统原生），只有日记正文与海报使用衬线（阅读语境）。
+   —— 圆角 + 极轻投影替代细线，避免「文青纸感」，靠近工具软件的质感。
+   ============================================================ */
+
+:root {
+  /* ---------- 浅色（默认） ---------- */
+  --bg: #f5f5f3;
+  --bg-deep: #eaeae7;
+  --surface: #ffffff;
+  --surface-2: #f0f0ee;
+  --surface-3: #e6e6e3;
+
+  --ink: #17181a;
+  --ink-2: #55585f;
+  --ink-3: #8a8e96;
+  --ink-4: #bfc3c9;
+
+  --line: #e4e4e1;
+  --line-soft: #ededeb;
+
+  /* 品牌琥珀（取自落日） */
+  --accent: #bb7326;
+  --accent-deep: #9f5d1a;
+  --accent-soft: #f7ead6;
+  --accent-wash: #fdf7ee;
+  --on-accent: #fffaf2;
+
+  /* 语义色 */
+  --jade: #2c6a5e;
+  --jade-soft: #e2efe9;
+  --danger: #c0392b;
+  --warn: #9a6a1a;
+
+  /* 实心按钮 / 浮层 */
+  --btn-solid: linear-gradient(150deg, #2a2c31, #131417);
+  --on-solid: #fdfcfa;
+  --bar-bg: rgba(245, 245, 243, 0.88);
+  --sheet-bg: #ffffff;
+  --mask: rgba(16, 17, 19, 0.38);
+  --shadow-1: 0 1px 2px rgba(20, 22, 26, 0.05), 0 6px 16px -10px rgba(20, 22, 26, 0.18);
+  --shadow-2: 0 10px 34px -14px rgba(20, 22, 26, 0.28);
+  --shadow-3: 0 26px 70px -26px rgba(20, 22, 26, 0.42);
+  --frame: #d9d9d5;
+
+  /* ---------- 尺寸 ---------- */
+  --r-xs: 8px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 26px;
+  --r-pill: 999px;
+  --tap: 44px;
+  --tab-h: 56px;
+
+  /* ---------- 字体 ----------
+   *
+   * 合规红线：**只写字体名，不打包字体文件、不用 @font-face、不引外链字体**。
+   * 字体名让系统按优先级挑本机已装的字体，不构成「分发字体」，因此不产生授权问题；
+   * 一旦把 .ttf/.woff 放进 public/ 或用 @font-face 内嵌，就变成「字体软件嵌入」，
+   * 需要逐个核对授权。构建前有 tools/check-fonts.mjs 拦截这种改动。
+   *
+   * 每个字体名的授权状况：
+   *   HarmonyOS Sans SC  华为，免费商用且允许嵌入，但须在软件中注明使用了该字体
+   *   MiSans             小米，免费商用且允许嵌入，同样须注明
+   *   Source Han Sans/Serif SC、Noto Sans/Serif CJK SC
+   *                       SIL OFL 1.1，最宽松，可自由嵌入与再分发
+   *   PingFang SC、Songti SC、STSong、Microsoft YaHei、SimSun、Georgia、Times New Roman
+   *                       操作系统自带（苹果 / 微软），**只能按名字调用，不得随包分发**
+   *
+   * 也就是说：iOS 上实际落到苹方、Windows 上落到微软雅黑、鸿蒙上落到 HarmonyOS Sans，
+   * 都是「用户系统里本来就有的字体」，不存在把别人的字体打包进安装包这回事。
+   */
+  --font-ui: 'HarmonyOS Sans SC', 'MiSans', 'PingFang SC', 'Source Han Sans SC',
+    'Noto Sans CJK SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-read: 'Songti SC', 'Source Han Serif SC', 'Noto Serif CJK SC', 'STSong',
+    'SimSun', Georgia, 'Times New Roman', serif;
+  /* 兼容 v1 组件的旧变量名 */
+  --font-sans: var(--font-ui);
+  --font-serif: var(--font-read);
+
+  /* ---------- 动效 ---------- */
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-1: 0.16s;
+  --dur-2: 0.26s;
+  --dur-3: 0.4s;
+
+  /* ---------- 安全区（原生侧会用 JS 覆盖成真实像素） ---------- */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+
+  /* ---------- 旧变量别名（v1 组件自动换肤） ---------- */
+  --paper: var(--bg);
+  --paper-deep: var(--bg-deep);
+  --card: var(--surface);
+  --card-warm: var(--surface-2);
+  --gold: var(--accent);
+  --gold-deep: var(--accent-deep);
+  --gold-soft: var(--accent-soft);
+  --gold-wash: var(--accent-wash);
+  --shadow-sm: var(--shadow-1);
+  --shadow-md: var(--shadow-2);
+  --shadow-lg: var(--shadow-3);
+}
+
+/* ---------- 深色 ---------- */
+[data-theme='dark'] {
+  --bg: #0f1012;
+  --bg-deep: #08090a;
+  --surface: #191b1e;
+  --surface-2: #23262a;
+  --surface-3: #2c3035;
+
+  --ink: #f2f2ef;
+  --ink-2: #a9adb4;
+  --ink-3: #71767e;
+  --ink-4: #454a51;
+
+  --line: #2a2d32;
+  --line-soft: #212429;
+
+  --accent: #e6a957;
+  --accent-deep: #f2c07a;
+  --accent-soft: #3a2c17;
+  --accent-wash: #241c11;
+  --on-accent: #1a1208;
+
+  --jade: #57a795;
+  --jade-soft: #16302b;
+  --danger: #e35f45;
+  --warn: #c9a45a;
+
+  --btn-solid: linear-gradient(150deg, #f4f4f1, #dcdcd7);
+  --on-solid: #16171a;
+  --bar-bg: rgba(15, 16, 18, 0.86);
+  --sheet-bg: #1b1d21;
+  --mask: rgba(0, 0, 0, 0.6);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px -10px rgba(0, 0, 0, 0.6);
+  --shadow-2: 0 10px 34px -14px rgba(0, 0, 0, 0.75);
+  --shadow-3: 0 26px 70px -26px rgba(0, 0, 0, 0.9);
+  --frame: #303338;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior: none;
+  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+}
+
+#app {
+  height: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  outline: none;
+  resize: none;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+/* ---------- 排版 ---------- */
+.read {
+  font-family: var(--font-read);
+}
+.serif {
+  font-family: var(--font-read);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+.muted {
+  color: var(--ink-2);
+}
+.faint {
+  color: var(--ink-3);
+}
+.t-xs {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.t-sm {
+  font-size: 13px;
+}
+.t-md {
+  font-size: 15px;
+}
+.t-lg {
+  font-size: 18px;
+}
+.track {
+  letter-spacing: 0.18em;
+}
+
+/* 小标签：全大写英文 + 字距，用来做段落节奏 */
+.kicker {
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+/* ---------- 触感 ---------- */
+/*
+ * 按下 0.09s 立刻响应、松开 0.18s 弹簧回弹 —— 手感差的就是这一处：
+ * 原来按下也走 0.16s 线性过渡，手指压下去时按钮还在慢慢缩，会觉得「粘」。
+ */
+.press {
+  transition:
+    transform 0.18s var(--ease-spring),
+    opacity 0.18s var(--ease-out),
+    background-color 0.18s var(--ease-out);
+}
+.press:active {
+  transform: scale(0.966);
+  opacity: 0.88;
+  transition-duration: 0.09s;
+}
+
+/* ---------- 布局壳 ---------- */
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bg);
+  position: relative;
+  overflow: hidden;
+}
+
+.scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-y: contain;
+}
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.pad {
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+/* ---------- 卡片与控件 ---------- */
+.card {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.chip.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+.btn-solid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: var(--r-md);
+  background: var(--btn-solid);
+  color: var(--on-solid);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  box-shadow: var(--shadow-1);
+}
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.hair {
+  height: 1px;
+  background: var(--line);
+  transform: scaleY(0.7);
+  transform-origin: center;
+}
+
+/* 分段控制器 */
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+}
+.seg > button {
+  height: 28px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  color: var(--ink-3);
+  letter-spacing: 0.04em;
+  transition: all var(--dur-2) var(--ease-out);
+}
+.seg > button.on {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+}
+
+/* ---------- 骨架屏 ---------- */
+@keyframes shimmer {
+  0% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.5;
+  }
+}
+.sk {
+  background: var(--surface-2);
+  border-radius: var(--r-sm);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* ---------- 动效 ---------- */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fade-up {
+  animation: fade-up var(--dur-3) var(--ease-out) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.fade-in {
+  animation: fade-in var(--dur-2) ease both;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ============================================================
+   页面转场
+   ------------------------------------------------------------
+   新旧两页同时在场、叠放运动（不再 mode="out-in"），所以感受不到空白。
+   统一只用 transform / opacity 两个属性，全程走合成层，不掉帧。
+   ============================================================ */
+
+/* ---- 进入二级页：新页从右推入，旧页左移 + 压暗做视差 ---- */
+.fwd-enter-active,
+.fwd-leave-active {
+  transition:
+    transform 0.36s var(--ease-spring),
+    opacity 0.3s var(--ease-out);
+  will-change: transform, opacity;
+}
+.fwd-enter-active {
+  z-index: 2;
+}
+.fwd-leave-active {
+  z-index: 1;
+}
+.fwd-enter-from {
+  transform: translate3d(100%, 0, 0);
+}
+.fwd-leave-to {
+  transform: translate3d(-26%, 0, 0) scale(0.96);
+  opacity: 0.45;
+}
+
+/* ---- 返回：把进入的动作镜像倒放 ---- */
+.back-enter-active,
+.back-leave-active {
+  transition:
+    transform 0.36s var(--ease-spring),
+    opacity 0.3s var(--ease-out);
+  will-change: transform, opacity;
+}
+.back-enter-active {
+  z-index: 1;
+}
+.back-leave-active {
+  z-index: 2;
+}
+.back-enter-from {
+  transform: translate3d(-26%, 0, 0) scale(0.96);
+  opacity: 0.45;
+}
+.back-leave-to {
+  transform: translate3d(100%, 0, 0);
+}
+
+/* ---- 底栏 tab：同层横向轻推，不做缩放假装层级 ---- */
+.tab-r-enter-active,
+.tab-r-leave-active,
+.tab-l-enter-active,
+.tab-l-leave-active {
+  transition:
+    transform 0.28s var(--ease-spring),
+    opacity 0.22s var(--ease-out);
+  will-change: transform, opacity;
+}
+.tab-r-enter-active,
+.tab-l-enter-active {
+  z-index: 2;
+}
+.tab-r-leave-active,
+.tab-l-leave-active {
+  z-index: 1;
+}
+/* 往右边的 tab 切：新页自右轻推，旧页往左退一小步 */
+.tab-r-enter-from {
+  transform: translate3d(30%, 0, 0);
+  opacity: 0;
+}
+.tab-r-leave-to {
+  transform: translate3d(-14%, 0, 0);
+  opacity: 0;
+}
+/* 往左边的 tab 切：反向 */
+.tab-l-enter-from {
+  transform: translate3d(-30%, 0, 0);
+  opacity: 0;
+}
+.tab-l-leave-to {
+  transform: translate3d(14%, 0, 0);
+  opacity: 0;
+}
+
+/* ---- 同层淡入淡出：引导页 → 首页这类没有方向关系的切换 ---- */
+.fade-enter-active {
+  transition:
+    opacity 0.3s var(--ease-out),
+    transform 0.4s var(--ease-out);
+  z-index: 2;
+}
+.fade-leave-active {
+  transition: opacity 0.2s var(--ease-out);
+  z-index: 1;
+}
+.fade-enter-from {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+}
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* ---------- 减少动效偏好 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   原生容器（Android / Capacitor）
+   ============================================================ */
+html.native {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+html.native body {
+  background: var(--bg);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+html.native .stage {
+  padding: 0 !important;
+  background: var(--bg) !important;
+}
+
+html.native .device {
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  overflow: visible !important;
+}
+
+html.native .viewport {
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+
+html.native .credit {
+  display: none !important;
+}
+
+html.native input,
+html.native textarea,
+html.native .selectable,
+html.native .paper img {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+html.native img {
+  -webkit-user-drag: none;
+}
+
+html.native .scroll {
+  overscroll-behavior-y: contain;
+}
+
+/* 长按不要弹出系统菜单，交给应用自己处理 */
+html.native button,
+html.native .no-callout {
+  -webkit-touch-callout: none;
+}
