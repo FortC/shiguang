@@ -1,9 +1,9 @@
 {
   "name": "shiguang",
   "private": true,
-  "version": "2.4.0",
+  "version": "2.4.1",
   "type": "module",
-  "description": "拾光 - 离线优先的开源照片日记：一天一页，颜色由当天的照片决定，支持灰度更新、本地快照备份还原与可选 1 GB 云端保存",
+  "description": "拾光 - 离线优先的开源照片日记：一天一页，颜色由当天的照片决定，支持灰度更新、本地快照备份还原与可选云端保存",
   "author": "Caoyuhao <1245507952@qq.com>",
   "license": "MIT",
   "homepage": "https://www.clblog.online",

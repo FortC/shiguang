@@ -59,9 +59,10 @@ export function updateCachedUser(user: CloudUser): void {
 export const isLoggedIn = computed(() => Boolean(authState.token && authState.user))
 export const isSuperAdmin = computed(() => authState.user?.role === 'superadmin')
 export const isCloudEnabled = computed(() => Boolean(authState.user?.cloud_enabled))
+export const isUnlimitedQuota = computed(() => Boolean(authState.user && authState.user.quota_bytes <= 0))
 export const cloudUsageRatio = computed(() => {
   const u = authState.user
-  if (!u || !u.quota_bytes) return 0
+  if (!u || !u.quota_bytes || u.quota_bytes <= 0) return 0
   return Math.min(1, Math.max(0, u.used_bytes / u.quota_bytes))
 })
 

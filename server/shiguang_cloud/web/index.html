@@ -204,6 +204,16 @@
     .q-bar i { display: block; height: 100%; background: var(--jade); }
     .q-bar i.high { background: var(--danger); }
     .q-txt { font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    .q-presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+    .q-presets button {
+      height: 28px; padding: 0 10px; border-radius: 999px; font-size: 12px;
+      background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line-soft);
+      transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .q-presets button.on {
+      background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600;
+    }
+    .q-hint { font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 
     .acts { display: flex; gap: 6px; flex-wrap: wrap; }
     .empty-row td { text-align: center; padding: 40px 16px; color: var(--ink-3); }
@@ -245,7 +255,7 @@
         <span class="mark" aria-hidden="true"></span>
         <div>
           <h1>拾光 · 云端账号管理</h1>
-          <p>发布服务器云端保存权限控制台（每账号上限 1 GB）</p>
+          <p>发布服务器云端保存权限与配额控制台</p>
         </div>
       </div>
       <form id="loginForm">
@@ -270,7 +280,7 @@
         <span class="mark" aria-hidden="true"></span>
         <div class="tb-title">
           <b>拾光 · 云端账号管理控制台</b>
-          <span>独立发布服务器存储 · 单账号上限 1 GB · SHA-256 增量去重</span>
+          <span>独立发布服务器存储 · 自定义账号配额（支持不限） · SHA-256 增量去重</span>
         </div>
       </div>
       <div class="tb-right">
@@ -300,7 +310,7 @@
         <div class="stat">
           <span>发布服务器可用磁盘</span>
           <b id="stDisk">-</b>
-          <small>每账号硬上限 1.00 GB</small>
+          <small id="stDiskSub">可按账号自定义配额或设为不限</small>
         </div>
       </section>
 
@@ -363,8 +373,16 @@
           <button type="button" id="cCloudSw" class="sw on" aria-pressed="true"></button>
         </div>
         <div class="field">
-          <label for="cQuota">云端容量配额（MB，最大 1024 MB = 1 GB）</label>
-          <input id="cQuota" type="number" min="1" max="1024" value="1024" required />
+          <label for="cQuota">云端容量配额（MB，填 0 表示不限）</label>
+          <input id="cQuota" type="number" min="0" step="1" value="1024" required />
+          <div class="q-presets" data-target="cQuota">
+            <button type="button" data-mb="1024">1 GB</button>
+            <button type="button" data-mb="5120">5 GB</button>
+            <button type="button" data-mb="10240">10 GB</button>
+            <button type="button" data-mb="20480">20 GB</button>
+            <button type="button" data-mb="0">不限</button>
+          </div>
+          <small id="cQuotaHint" class="q-hint"></small>
         </div>
         <div class="modal-acts">
           <button type="button" class="btn btn-ghost" data-close="createModal">取消</button>
@@ -387,8 +405,16 @@
           <input id="eNick" maxlength="24" />
         </div>
         <div class="field">
-          <label for="eQuota">云端容量配额（MB，最大 1024 MB = 1 GB）</label>
-          <input id="eQuota" type="number" min="1" max="1024" required />
+          <label for="eQuota">云端容量配额（MB，填 0 表示不限）</label>
+          <input id="eQuota" type="number" min="0" step="1" required />
+          <div class="q-presets" data-target="eQuota">
+            <button type="button" data-mb="1024">1 GB</button>
+            <button type="button" data-mb="5120">5 GB</button>
+            <button type="button" data-mb="10240">10 GB</button>
+            <button type="button" data-mb="20480">20 GB</button>
+            <button type="button" data-mb="0">不限</button>
+          </div>
+          <small id="eQuotaHint" class="q-hint"></small>
         </div>
         <div class="field">
           <label for="ePass">重置密码（留空则不修改）</label>
@@ -465,7 +491,43 @@
         if (v < 1024) return v + ' B';
         if (v < 1048576) return (v / 1024).toFixed(1) + ' KB';
         if (v < 1073741824) return (v / 1048576).toFixed(1) + ' MB';
-        return (v / 1073741824).toFixed(2) + ' GB';
+        if (v < 1099511627776) return (v / 1073741824).toFixed(2) + ' GB';
+        return (v / 1099511627776).toFixed(2) + ' TB';
+      }
+
+      function parseQuotaInput(inputEl) {
+        const raw = String(inputEl.value ?? '').trim();
+        if (!/^\d+$/.test(raw)) {
+          throw new Error('请输入有效的非负整数配额（MB，0 表示不限）');
+        }
+        const mb = Number(raw);
+        if (mb === 0) return 0;
+        const bytes = mb * 1048576;
+        if (!Number.isSafeInteger(bytes) || bytes > 1125899906842624) {
+          throw new Error('输入的配额数值过大');
+        }
+        return bytes;
+      }
+
+      function syncQuotaHelper(inputId, hintId) {
+        const input = $(inputId);
+        const hint = $(hintId);
+        const raw = String(input.value ?? '').trim();
+        const presets = document.querySelector(`.q-presets[data-target="${inputId}"]`);
+        if (presets) {
+          presets.querySelectorAll('button[data-mb]').forEach((b) => {
+            b.classList.toggle('on', raw !== '' && b.dataset.mb === raw);
+          });
+        }
+        if (!hint) return;
+        if (!/^\d+$/.test(raw)) {
+          hint.textContent = '请输入非负整数（单位 MB，0 表示不限容量）';
+          return;
+        }
+        const mb = Number(raw);
+        hint.textContent = mb === 0
+          ? '当前设置：不限容量（仅受服务器可用磁盘限制）'
+          : `当前设置：${fmtBytes(mb * 1048576)}（${mb} MB）`;
       }
 
       function fmtTime(iso) {
@@ -539,6 +601,7 @@
           $('stUsed').textContent = fmtBytes(ov.total_used_bytes);
           $('stSnaps').textContent = `快照 ${ov.total_snapshots} 份 · 照片块 ${ov.total_blobs} 个`;
           $('stDisk').textContent = fmtBytes(ov.server_disk_free);
+          $('stDiskSub').textContent = `服务器总磁盘 ${fmtBytes(ov.server_disk_total)} · 配额不设 1 GB 上限`;
           usersCache = list.users || [];
           renderUsers();
         } catch (err) {
@@ -554,7 +617,11 @@
         }
         tbody.innerHTML = usersCache.map((u) => {
           const isSuper = u.role === 'superadmin';
-          const pct = u.quota_bytes ? Math.min(100, (u.used_bytes / u.quota_bytes) * 100) : 0;
+          const unlimited = !u.quota_bytes || u.quota_bytes <= 0;
+          const pct = unlimited ? 0 : Math.min(100, (u.used_bytes / u.quota_bytes) * 100);
+          const quotaText = unlimited
+            ? `${fmtBytes(u.used_bytes)} / 不限`
+            : `${fmtBytes(u.used_bytes)} / ${fmtBytes(u.quota_bytes)} (${pct.toFixed(1)}%)`;
           const av = esc((u.nickname || u.username || '光').slice(0, 1).toUpperCase());
           return `
             <tr class="${u.active ? '' : 'disabled-row'}">
@@ -585,8 +652,8 @@
               </td>
               <td>
                 <div class="q-wrap">
-                  <div class="q-bar"><i class="${pct > 85 ? 'high' : ''}" style="width:${pct.toFixed(1)}%"></i></div>
-                  <div class="q-txt">${fmtBytes(u.used_bytes)} / ${fmtBytes(u.quota_bytes)} (${pct.toFixed(1)}%)</div>
+                  <div class="q-bar"><i class="${!unlimited && pct > 85 ? 'high' : ''}" style="width:${pct.toFixed(1)}%"></i></div>
+                  <div class="q-txt">${quotaText}</div>
                 </div>
               </td>
               <td>
@@ -614,7 +681,8 @@
           try {
             const next = !u.cloud_enabled;
             await req('PATCH', `/v1/admin/users/${uid}`, { cloud_enabled: next });
-            showToast(next ? `已为 @${u.username} 开通云端保存（1 GB）` : `已关闭 @${u.username} 的云端保存权限`);
+            const quotaLabel = u.quota_bytes > 0 ? fmtBytes(u.quota_bytes) : '不限容量';
+            showToast(next ? `已为 @${u.username} 开通云端保存（${quotaLabel}）` : `已关闭 @${u.username} 的云端保存权限`);
             await loadAll();
           } catch (err) {
             showToast(err.message);
@@ -634,7 +702,8 @@
         editingUser = u;
         $('editTitle').textContent = `管理账号 @${u.username}`;
         $('eNick').value = u.nickname || '';
-        $('eQuota').value = Math.max(1, Math.min(1024, Math.round(u.quota_bytes / 1048576)));
+        $('eQuota').value = u.quota_bytes > 0 ? String(Math.max(1, Math.round(u.quota_bytes / 1048576))) : '0';
+        syncQuotaHelper('eQuota', 'eQuotaHint');
         $('ePass').value = '';
         $('clearCloudBtn').textContent = `清空该账号云端数据（${fmtBytes(u.used_bytes)}）`;
         const isSuper = u.role === 'superadmin';
@@ -687,10 +756,24 @@
       });
       $('refreshBtn').addEventListener('click', loadAll);
 
+      // Quota preset pills & live preview
+      document.querySelectorAll('.q-presets').forEach((wrap) => {
+        const targetId = wrap.dataset.target;
+        const hintId = targetId + 'Hint';
+        wrap.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-mb]');
+          if (!btn) return;
+          $(targetId).value = btn.dataset.mb;
+          syncQuotaHelper(targetId, hintId);
+        });
+        $(targetId).addEventListener('input', () => syncQuotaHelper(targetId, hintId));
+      });
+
       // Create user
       $('openCreateBtn').addEventListener('click', () => {
         $('createForm').reset();
         $('cQuota').value = '1024';
+        syncQuotaHelper('cQuota', 'cQuotaHint');
         createCloudOn = true;
         $('cCloudSw').classList.add('on');
         $('createModal').classList.remove('hidden');
@@ -703,13 +786,13 @@
         e.preventDefault();
         $('createSubmit').disabled = true;
         try {
-          const mb = Math.max(1, Math.min(1024, Math.round(Number($('cQuota').value) || 1024)));
+          const quotaBytes = parseQuotaInput($('cQuota'));
           await req('POST', '/v1/admin/users', {
             username: $('cUser').value.trim(),
             nickname: $('cNick').value.trim(),
             password: $('cPass').value,
             cloud_enabled: createCloudOn,
-            quota_bytes: mb * 1048576,
+            quota_bytes: quotaBytes,
           });
           $('createModal').classList.add('hidden');
           showToast('账号创建成功');
@@ -727,8 +810,8 @@
         if (!editingUser) return;
         $('editSubmit').disabled = true;
         try {
-          const mb = Math.max(1, Math.min(1024, Math.round(Number($('eQuota').value) || 1024)));
-          const patch = { nickname: $('eNick').value.trim(), quota_bytes: mb * 1048576 };
+          const quotaBytes = parseQuotaInput($('eQuota'));
+          const patch = { nickname: $('eNick').value.trim(), quota_bytes: quotaBytes };
           const pw = $('ePass').value;
           if (pw) patch.password = pw;
           await req('PATCH', `/v1/admin/users/${editingUser.id}`, patch);

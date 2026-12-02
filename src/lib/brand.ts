@@ -19,7 +19,7 @@ export const BRAND = {
   /** 运行时从 package.json 读取版本号 */
   version: pkg.version,
   /** 与 Android versionCode / 鸿蒙 versionCode 对齐 */
-  build: 15,
+  build: 16,
   packageId: 'com.shiguang.diary',
   /** 发布人信息 */
   author: 'Caoyuhao',
@@ -29,9 +29,9 @@ export const BRAND = {
   gitee: 'https://gitee.com/caoyuhao97/shiguang',
   /** 官方 HTTPS 灰度更新与安装包直链入口 */
   updateBaseUrl: 'https://www.clblog.online/dl',
-  /** 官方 HTTPS 账号与云端备份接口（存储落在独立发布服务器，单账号上限 1 GB） */
+  /** 官方 HTTPS 账号与云端备份接口（存储落在独立发布服务器，默认配额 1 GB，管理员可自定义或设为不限） */
   cloudBaseUrl: 'https://www.clblog.online/shiguang-api',
-  /** 单账号云端容量上限：1 GiB */
+  /** 新账号默认云端容量配额：1 GiB（管理员可在管理端按需调整或设为 0 不限） */
   cloudQuotaBytes: 1024 * 1024 * 1024,
   /** 备案号（App 备案通过后填入） */
   beian: '',

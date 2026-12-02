@@ -11,6 +11,7 @@ import {
   isCloudEnabled,
   isLoggedIn,
   isSuperAdmin,
+  isUnlimitedQuota,
   refreshAuthProfile,
 } from '@/stores/auth'
 import { BRAND } from '@/lib/brand'
@@ -47,7 +48,7 @@ const rows = computed(() => {
       icon: 'hardDrive',
       label: '数据与备份',
       desc: isCloudEnabled.value
-        ? `本机快照 · 云端 ${formatBytes(authState.user?.used_bytes || 0)} / 1 GB`
+        ? `本机快照 · 云端 ${formatBytes(authState.user?.used_bytes || 0)} / ${isUnlimitedQuota.value ? '不限' : formatBytes(authState.user?.quota_bytes ?? BRAND.cloudQuotaBytes)}`
         : '本机快照 / 导出 / 还原',
       path: '/backup',
     },
@@ -129,8 +130,9 @@ const rows = computed(() => {
                 <span v-else-if="isCloudEnabled" class="ac-tag ok">云端已开</span>
               </div>
               <span v-if="isCloudEnabled" class="ac-sub num">
-                云端已用 {{ formatBytes(authState.user?.used_bytes || 0) }} / {{ formatBytes(authState.user?.quota_bytes || BRAND.cloudQuotaBytes) }}
-                （{{ (cloudUsageRatio * 100).toFixed(1) }}%）
+                云端已用 {{ formatBytes(authState.user?.used_bytes || 0) }} /
+                {{ isUnlimitedQuota ? '不限' : formatBytes(authState.user?.quota_bytes ?? BRAND.cloudQuotaBytes) }}
+                <template v-if="!isUnlimitedQuota">（{{ (cloudUsageRatio * 100).toFixed(1) }}%）</template>
               </span>
               <span v-else class="ac-sub">本机模式 · 云端保存待管理员开通</span>
             </template>

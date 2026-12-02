@@ -38,6 +38,7 @@ import {
   cloudUsageRatio,
   isCloudEnabled,
   isLoggedIn,
+  isUnlimitedQuota,
   updateCachedUser,
 } from '@/stores/auth'
 import { stats } from '@/stores/app'
@@ -64,7 +65,7 @@ const restoreParsed = ref<ParsedBackup | null>(null)
 const restoreMode = ref<RestoreMode>('merge-newer')
 const restoring = ref(false)
 
-const cloudPercentText = computed(() => `${(cloudUsageRatio.value * 100).toFixed(1)}%`)
+const cloudPercentText = computed(() => (isUnlimitedQuota.value ? '不限' : `${(cloudUsageRatio.value * 100).toFixed(1)}%`))
 
 function fmtTime(val: number | string): string {
   const d = typeof val === 'number' ? new Date(val) : new Date(val)
@@ -328,7 +329,7 @@ async function confirmRestore() {
       <div class="seg full-seg">
         <button :class="{ on: tab === 'local' }" @click="tab = 'local'">本机存储与快照</button>
         <button :class="{ on: tab === 'cloud' }" @click="tab = 'cloud'; isLoggedIn && loadCloud(true)">
-          云端保存（1 GB）
+          云端保存
         </button>
       </div>
     </div>
@@ -475,17 +476,25 @@ async function confirmRestore() {
               <div class="card-ic jade"><Icon name="cloud" :size="18" /></div>
               <div class="card-tt">
                 <b>{{ authState.user?.nickname }}（@{{ authState.user?.username }}）</b>
-                <span>云端保存已开通 · 单账号上限 1 GB</span>
+                <span>
+                  云端保存已开通 · {{ isUnlimitedQuota ? '不限容量' : `配额 ${formatBytes(authState.user?.quota_bytes ?? 1073741824)}` }}
+                </span>
               </div>
               <span class="pill ok num">{{ cloudPercentText }}</span>
             </div>
 
             <div class="quota-bar">
-              <i :style="{ width: Math.min(100, cloudUsageRatio * 100) + '%' }" :class="{ high: cloudUsageRatio > 0.85 }" />
+              <i :style="{ width: Math.min(100, cloudUsageRatio * 100) + '%' }" :class="{ high: !isUnlimitedQuota && cloudUsageRatio > 0.85 }" />
             </div>
             <div class="quota-meta num">
               <span>已用 {{ formatBytes(authState.user?.used_bytes || 0) }}</span>
-              <span>剩余 {{ formatBytes(authState.user?.remaining_bytes || 0) }} / {{ formatBytes(authState.user?.quota_bytes || 1073741824) }}</span>
+              <span>
+                {{
+                  isUnlimitedQuota
+                    ? `不限配额（服务器可用 ${formatBytes(authState.user?.remaining_bytes || 0)}）`
+                    : `剩余 ${formatBytes(authState.user?.remaining_bytes || 0)} / ${formatBytes(authState.user?.quota_bytes ?? 1073741824)}`
+                }}
+              </span>
             </div>
 
             <!-- 同步进度条 -->

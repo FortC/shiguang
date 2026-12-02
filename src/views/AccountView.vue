@@ -17,6 +17,7 @@ import {
   isCloudEnabled,
   isLoggedIn,
   isSuperAdmin,
+  isUnlimitedQuota,
   loginAccount,
   logoutAccount,
   refreshAuthProfile,
@@ -40,7 +41,7 @@ const newPwd = ref('')
 const newPwd2 = ref('')
 const pwdBusy = ref(false)
 
-const pctLabel = computed(() => `${(cloudUsageRatio.value * 100).toFixed(1)}%`)
+const pctLabel = computed(() => (isUnlimitedQuota.value ? '不限' : `${(cloudUsageRatio.value * 100).toFixed(1)}%`))
 
 onMounted(() => {
   if (isLoggedIn.value) void refreshAuthProfile(true)
@@ -253,7 +254,7 @@ async function doLogout() {
             </div>
             <div class="qmeta num">
               <span>已用 {{ formatBytes(authState.user?.used_bytes || 0) }}（{{ pctLabel }}）</span>
-              <span>上限 {{ formatBytes(authState.user?.quota_bytes || 1073741824) }}</span>
+              <span>上限 {{ isUnlimitedQuota ? '不限' : formatBytes(authState.user?.quota_bytes ?? 1073741824) }}</span>
             </div>
             <button class="btn-solid full press" style="margin-top: 14px" @click="router.push('/backup')">
               前往云端备份与还原
@@ -267,7 +268,7 @@ async function doLogout() {
             <span class="ab-ic"><Icon name="users" :size="20" /></span>
             <div class="ab-tx">
               <b>账号与云端权限控制台</b>
-              <span>查看所有用户、一键开通或关闭云端保存权限、管理 1 GB 配额</span>
+              <span>查看所有用户、一键开通或关闭云端保存权限、管理云端配额</span>
             </div>
             <Icon name="right" :size="15" />
           </button>

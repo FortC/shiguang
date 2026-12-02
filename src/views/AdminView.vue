@@ -90,7 +90,8 @@ async function toggleCloud(u: CloudUser) {
     if (idx >= 0) users.value[idx] = res.user
     overview.value = await apiAdminOverview(authState.token)
     haptic('select')
-    toast(next ? `已为 ${u.username} 开通云端保存（1 GB）` : `已关闭 ${u.username} 的云端保存权限`)
+    const quotaLabel = u.quota_bytes > 0 ? formatBytes(u.quota_bytes) : '不限容量'
+    toast(next ? `已为 ${u.username} 开通云端保存（${quotaLabel}）` : `已关闭 ${u.username} 的云端保存权限`)
   } catch (err) {
     toast(err instanceof CloudApiError ? err.message : '权限更新失败')
   } finally {
@@ -98,13 +99,31 @@ async function toggleCloud(u: CloudUser) {
   }
 }
 
+function parseQuotaMb(val: number): number | null {
+  if (!Number.isFinite(val) || val < 0) return null
+  const mb = Math.round(val)
+  if (mb === 0) return 0
+  const bytes = mb * 1024 * 1024
+  if (!Number.isSafeInteger(bytes) || bytes > 1024 ** 5) return null
+  return bytes
+}
+
+const QUOTA_PRESETS = [
+  { label: '1 GB', mb: 1024 },
+  { label: '5 GB', mb: 5120 },
+  { label: '10 GB', mb: 10240 },
+  { label: '20 GB', mb: 20480 },
+  { label: '不限', mb: 0 },
+]
+
 async function doCreate() {
   if (!authState.token || creating.value) return
   const u = cUsername.value.trim()
   const p = cPassword.value
   if (!/^[A-Za-z0-9_.-]{3,32}$/.test(u)) return toast('账号需为 3–32 位字母/数字/下划线')
   if (p.length < 6) return toast('密码至少 6 位')
-  const mb = Math.max(1, Math.min(1024, Math.round(Number(cQuotaMb.value) || 1024)))
+  const quotaBytes = parseQuotaMb(Number(cQuotaMb.value))
+  if (quotaBytes === null) return toast('请输入有效的非负整数配额（MB，0 表示不限）')
   creating.value = true
   try {
     await apiAdminCreateUser(authState.token, {
@@ -112,7 +131,7 @@ async function doCreate() {
       password: p,
       nickname: cNickname.value.trim(),
       cloud_enabled: cCloudEnabled.value,
-      quota_bytes: mb * 1024 * 1024,
+      quota_bytes: quotaBytes,
     })
     createOpen.value = false
     cUsername.value = ''
@@ -133,15 +152,16 @@ async function doCreate() {
 function openManage(u: CloudUser) {
   editUser.value = u
   eResetPwd.value = ''
-  eQuotaMb.value = Math.max(1, Math.min(1024, Math.round(u.quota_bytes / (1024 * 1024))))
+  eQuotaMb.value = u.quota_bytes > 0 ? Math.max(1, Math.round(u.quota_bytes / (1024 * 1024))) : 0
   editOpen.value = true
 }
 
 async function saveQuotaAndPwd() {
   if (!authState.token || !editUser.value || savingEdit.value) return
   const u = editUser.value
-  const mb = Math.max(1, Math.min(1024, Math.round(Number(eQuotaMb.value) || 1024)))
-  const patch: { quota_bytes: number; password?: string } = { quota_bytes: mb * 1024 * 1024 }
+  const quotaBytes = parseQuotaMb(Number(eQuotaMb.value))
+  if (quotaBytes === null) return toast('请输入有效的非负整数配额（MB，0 表示不限）')
+  const patch: { quota_bytes: number; password?: string } = { quota_bytes: quotaBytes }
   if (eResetPwd.value) {
     if (eResetPwd.value.length < 6) return toast('新密码至少 6 位')
     patch.password = eResetPwd.value
@@ -300,12 +320,14 @@ async function deleteAccount(u: CloudUser) {
           <div class="ubar">
             <i
               :style="{
-                width: Math.min(100, u.quota_bytes ? (u.used_bytes / u.quota_bytes) * 100 : 0) + '%',
+                width: Math.min(100, u.quota_bytes > 0 ? (u.used_bytes / u.quota_bytes) * 100 : 0) + '%',
               }"
             />
           </div>
           <div class="umeta num">
-            <span>已用 {{ formatBytes(u.used_bytes) }} / {{ formatBytes(u.quota_bytes) }}</span>
+            <span>
+              已用 {{ formatBytes(u.used_bytes) }} / {{ u.quota_bytes > 0 ? formatBytes(u.quota_bytes) : '不限' }}
+            </span>
             <button class="mg-link press" @click="openManage(u)">更多管理</button>
           </div>
         </article>
@@ -336,8 +358,20 @@ async function deleteAccount(u: CloudUser) {
           </button>
         </div>
         <label class="field">
-          <span>云端容量上限（MB，最高 1024 MB = 1 GB）</span>
-          <input v-model.number="cQuotaMb" type="number" min="1" max="1024" />
+          <span>云端容量配额（MB，填 0 表示不限）</span>
+          <input v-model.number="cQuotaMb" type="number" min="0" step="1" />
+          <div class="qpresets">
+            <button
+              v-for="p in QUOTA_PRESETS"
+              :key="p.mb"
+              type="button"
+              class="qp press"
+              :class="{ on: Number(cQuotaMb) === p.mb }"
+              @click="cQuotaMb = p.mb"
+            >
+              {{ p.label }}
+            </button>
+          </div>
         </label>
         <button type="submit" class="btn-solid full press" :disabled="creating">
           {{ creating ? '创建中…' : '创建账号' }}
@@ -349,8 +383,20 @@ async function deleteAccount(u: CloudUser) {
     <Sheet :open="editOpen" :title="editUser ? `管理 @${editUser.username}` : '管理账号'" @close="editOpen = false">
       <div v-if="editUser" class="sform">
         <label class="field">
-          <span>云端配额上限（MB，最高 1024 MB = 1 GB）</span>
-          <input v-model.number="eQuotaMb" type="number" min="1" max="1024" />
+          <span>云端容量配额（MB，填 0 表示不限）</span>
+          <input v-model.number="eQuotaMb" type="number" min="0" step="1" />
+          <div class="qpresets">
+            <button
+              v-for="p in QUOTA_PRESETS"
+              :key="p.mb"
+              type="button"
+              class="qp press"
+              :class="{ on: Number(eQuotaMb) === p.mb }"
+              @click="eQuotaMb = p.mb"
+            >
+              {{ p.label }}
+            </button>
+          </div>
         </label>
         <label class="field">
           <span>重置密码（留空则不修改）</span>
@@ -665,6 +711,27 @@ async function deleteAccount(u: CloudUser) {
   background: var(--surface-2);
   font-size: 13px;
   color: var(--ink);
+}
+.qpresets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.qp {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  color: var(--ink-2);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+.qp.on {
+  background: var(--accent-wash);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: 600;
 }
 .srow {
   display: flex;

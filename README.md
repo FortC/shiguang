@@ -6,11 +6,11 @@
 
 - 技术栈：Vue 3 + TypeScript + Vite（前端零 UI 框架依赖）+ Python 3 标准库 + SQLite3（可选云端备份服务端，零第三方依赖）
 - 运行形态：移动端 Web / PWA / **Android APK（Capacitor 8 原生壳）** / **鸿蒙 HAP（ArkWeb 宿主）**
-- 数据与网络：默认离线优先、所有日记与照片保存在本机 IndexedDB 与本地快照库；支持可选的 **HTTPS 灰度更新检查**与**账号体系（经管理员开通后可启用独立发布服务器 1 GB 增量云端保存）**，零广告、零第三方统计 SDK
+- 数据与网络：默认离线优先、所有日记与照片保存在本机 IndexedDB 与本地快照库；支持可选的 **HTTPS 灰度更新检查**与**账号体系（经管理员开通后可启用独立发布服务器增量云端保存，默认 1 GB 并支持按需扩容或设为不限）**，零广告、零第三方统计 SDK
 - 素材与来源：代码从零编写，图标与底图全部由本项目源码生成，见 [NOTICE.md](NOTICE.md)
 - 许可：MIT
 
-> **安卓安装包**：放在 `release/` 或从官方发布直链下载，取版本号最大的那份即可（当前最新版本 `v2.4.0`）。
+> **安卓安装包**：放在 `release/` 或从官方发布直链下载，取版本号最大的那份即可（当前最新版本 `v2.4.1`）。
 > minSdk 24（Android 7.0+）/ targetSdk 36，已签名，可直接安装。
 
 ---
@@ -318,6 +318,11 @@ v2.1.1 的做法是**把选择权收回应用内**：
 | 账号体系与 1 GB 云端保存 | 新增离线优先的可选账号体系（`/account`）与零依赖服务端 `server/shiguang_cloud`（部署在发布服务器，自带 Web 云端账号管理页面）；超级管理员可在 App 内 `/admin` 或发布服务器 Web 管理页一键开通/关闭指定账号的云端保存权限；采用照片 SHA-256 去重增量上传与孤儿块自动 GC，单账号严格限制 1 GB 容量上限 |
 | 关于与总体缺陷修复 | 新增 `/about` 关于与联系作者页；修复相册批量删除/标签 ID 解析错位、编辑页返回键监听泄漏、底栏子页回主 Tab 失效、`useSwipe` 动态元素脱绑、封面更换后每日主色与同色回响缓存过期、年视图误用全局统计等 16 项问题 |
 
+### 2.16 云端配额解除 1 GB 上限（v2.4.1）
+
+- 云端服务端 `server/shiguang_cloud`（`v1.1.0`）、发布服务器独立 Web 管理控制台与 App 内 `/admin` 控制台均取消单账号最大 1 GB 硬上限，支持自定义任意 MB 配额或设为 `0`（不限容量），并提供 `1 GB / 5 GB / 10 GB / 20 GB / 不限` 快捷档位。
+- App 内账号、云端备份与个人页同步支持大于 1 GB 与「不限容量」状态展示。
+
 ---
 
 ## 三、上架前的清单
@@ -365,7 +370,7 @@ PYTHONPATH=/opt/shiguang-cloud python3 -m shiguang_cloud seed-superadmin \
 | 项 | 值 |
 | --- | --- |
 | 包名 | `com.shiguang.diary` |
-| 版本 | versionName `2.4.0` / versionCode `15` |
+| 版本 | versionName `2.4.1` / versionCode `16` |
 | SDK | minSdk 24（Android 7.0+），targetSdk 36，compileSdk 36 |
 | 签名 | APK Signature Scheme v2；`android/app/shiguang-release.jks` 是当前密钥，`legacy-release.jks` 只用于给 2.1.x 老用户发兼容版 |
 | ABI | arm64-v8a / armeabi-v7a / x86 / x86_64 |

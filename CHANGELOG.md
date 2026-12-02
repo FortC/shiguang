@@ -13,6 +13,12 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 - 
 
+## [2.4.1] - 2026-12-02
+
+### Changed
+- **取消云端单账号最大 1 GB 配额限制（服务端 `shiguang-cloud v1.1.0` + 独立 Web 管理台 + App 内管理端）**：移除后端与管理端 `1024 MB` 硬上限校验，支持管理员为各账号按需分配任意容量配额（新增 `1 GB` / `5 GB` / `10 GB` / `20 GB` / `不限` 快捷档位），并支持设置 `0`（不限容量，仅受服务器可用磁盘限制）；新注册账号默认配额仍保持 1 GB。
+- **App 内配额展示与管理体验优化**：`/admin`、`/account`、`/backup` 与 `/me` 页面全面支持大于 1 GB 与「不限容量」的准确展示，新增 TB 级容量格式化支持。
+
 ## [2.4.0] - 2026-11-29
 
 ### Added

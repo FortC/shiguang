@@ -77,6 +77,7 @@ class CloudServerTest(unittest.TestCase):
         html = body.decode("utf-8")
         self.assertIn("拾光 · 云端账号管理控制台", html)
         self.assertIn("/v1/admin/users", html)
+        self.assertNotIn('max="1024"', html)
 
     def test_full_account_permission_cloud_quota_and_gc_flow(self):
         # 1. Superadmin login
@@ -176,15 +177,50 @@ class CloudServerTest(unittest.TestCase):
         st, qerr = self.req("PUT", f"/v1/cloud/blobs/{oversized_sha}", oversized, token=alice_token)
         self.assertEqual(st, 413)
         self.assertEqual(qerr["code"], "QUOTA_EXCEEDED")
+        self.assertIn("1.0 MB", qerr["error"])
 
-        # Reject quotas > 1 GB
-        st, _ = self.req("PATCH", f"/v1/admin/users/{alice_id}", {"quota_bytes": 2 * 1024 * 1024 * 1024}, token=admin_token)
+        # Allow quotas > 1 GB (1 GB cap removed)
+        ten_gb = 10 * 1024 * 1024 * 1024
+        st, expanded = self.req("PATCH", f"/v1/admin/users/{alice_id}", {"quota_bytes": ten_gb}, token=admin_token)
+        self.assertEqual(st, 200)
+        self.assertEqual(expanded["user"]["quota_bytes"], ten_gb)
+        self.assertFalse(expanded["user"]["unlimited_quota"])
+
+        # Allow unlimited quota (0) and verify blob upload succeeds
+        st, unlim = self.req("PATCH", f"/v1/admin/users/{alice_id}", {"quota_bytes": 0}, token=admin_token)
+        self.assertEqual(st, 200)
+        self.assertEqual(unlim["user"]["quota_bytes"], 0)
+        self.assertTrue(unlim["user"]["unlimited_quota"])
+        st, up_unlim = self.req("PUT", f"/v1/cloud/blobs/{oversized_sha}", oversized, token=alice_token)
+        self.assertEqual(st, 200)
+        self.assertEqual(up_unlim["quota_bytes"], 0)
+
+        # Reject invalid negative or sub-1MB non-zero quotas
+        st, _ = self.req("PATCH", f"/v1/admin/users/{alice_id}", {"quota_bytes": -1}, token=admin_token)
         self.assertEqual(st, 400)
+        st, _ = self.req("PATCH", f"/v1/admin/users/{alice_id}", {"quota_bytes": 512 * 1024}, token=admin_token)
+        self.assertEqual(st, 400)
+
+        # Admin can create a user directly with >1 GB quota
+        st, bob = self.req(
+            "POST",
+            "/v1/admin/users",
+            {
+                "username": "bob_large",
+                "password": "BobPassword1",
+                "nickname": "鲍勃",
+                "cloud_enabled": True,
+                "quota_bytes": 20 * 1024 * 1024 * 1024,
+            },
+            token=admin_token,
+        )
+        self.assertEqual(st, 201)
+        self.assertEqual(bob["user"]["quota_bytes"], 20 * 1024 * 1024 * 1024)
 
         # 10. Deleting snapshot immediately GCs orphaned blobs & reclaims 100% quota
         st, deleted = self.req("DELETE", f"/v1/cloud/snapshots/{snap_id}", token=alice_token)
         self.assertEqual(st, 200)
-        self.assertEqual(deleted["removed_blobs"], 1)
+        self.assertEqual(deleted["removed_blobs"], 2)
         self.assertEqual(deleted["used_bytes"], 0)
 
         # 11. Superadmin protection: cannot disable or delete superadmin

@@ -18,6 +18,7 @@ export interface CloudUser {
   cloud_enabled: boolean
   active: boolean
   quota_bytes: number
+  unlimited_quota?: boolean
   used_bytes: number
   remaining_bytes: number
   snapshot_count: number

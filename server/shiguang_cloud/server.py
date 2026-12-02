@@ -30,6 +30,7 @@ from . import (
     DEFAULT_QUOTA_BYTES,
     MAX_BLOB_BYTES,
     MAX_QUOTA_BYTES,
+    MAX_SAFE_QUOTA_BYTES,
     MAX_SNAPSHOT_JSON_BYTES,
     MAX_SNAPSHOTS_PER_USER,
     TOKEN_TTL_SECONDS,
@@ -48,6 +49,19 @@ def utc_now() -> str:
 
 def json_bytes(value) -> bytes:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
+def format_bytes(n: int) -> str:
+    v = max(0, int(n))
+    if v < 1024:
+        return f"{v} B"
+    if v < 1024 * 1024:
+        return f"{v / 1024:.1f} KB"
+    if v < 1024 * 1024 * 1024:
+        return f"{v / (1024 * 1024):.1f} MB"
+    if v < 1024 * 1024 * 1024 * 1024:
+        return f"{v / (1024 * 1024 * 1024):.2f} GB"
+    return f"{v / (1024 * 1024 * 1024 * 1024):.2f} TB"
 
 
 def atomic_write(path: Path, data: bytes) -> None:
@@ -100,7 +114,7 @@ class ApiError(Exception):
 
 
 class CloudStore:
-    """Thread-safe SQLite + filesystem store with per-user 1 GB quota enforcement."""
+    """Thread-safe SQLite + filesystem store with per-user quota enforcement."""
 
     def __init__(self, data_dir: str | Path, secret: str):
         if not secret or len(secret) < 16:
@@ -201,9 +215,20 @@ class CloudStore:
     def validate_quota(quota_bytes: object) -> int:
         if isinstance(quota_bytes, bool) or not isinstance(quota_bytes, int):
             raise ApiError(400, "配额必须为整数（字节）", "INVALID_QUOTA")
-        if quota_bytes < 1024 * 1024 or quota_bytes > MAX_QUOTA_BYTES:
-            raise ApiError(400, "单账号云端配额范围为 1 MB 至 1 GB", "INVALID_QUOTA")
+        if quota_bytes == 0:
+            return 0
+        if quota_bytes < 1024 * 1024:
+            raise ApiError(400, "单账号云端配额需为 0（不限）或不小于 1 MB", "INVALID_QUOTA")
+        if quota_bytes > MAX_SAFE_QUOTA_BYTES:
+            raise ApiError(400, "单账号云端配额超出有效范围", "INVALID_QUOTA")
+        if MAX_QUOTA_BYTES is not None and quota_bytes > MAX_QUOTA_BYTES:
+            raise ApiError(400, f"单账号云端配额不能超过 {format_bytes(MAX_QUOTA_BYTES)}", "INVALID_QUOTA")
         return quota_bytes
+
+    def _remaining_bytes(self, quota: int, used: int) -> int:
+        if quota <= 0:
+            return int(shutil.disk_usage(self.root).free)
+        return max(0, quota - used)
 
     def _serialize_user(self, row: sqlite3.Row, conn: sqlite3.Connection) -> dict:
         snap_count = conn.execute(
@@ -222,8 +247,9 @@ class CloudStore:
             "cloud_enabled": bool(row["cloud_enabled"]),
             "active": bool(row["active"]),
             "quota_bytes": quota,
+            "unlimited_quota": quota <= 0,
             "used_bytes": used,
-            "remaining_bytes": max(0, quota - used),
+            "remaining_bytes": self._remaining_bytes(quota, used),
             "snapshot_count": int(snap_count),
             "blob_count": int(blob_count),
             "created_at": row["created_at"],
@@ -287,11 +313,11 @@ class CloudStore:
                     """
                     UPDATE users
                     SET password_hash = ?, role = 'superadmin', cloud_enabled = 1,
-                        active = 1, quota_bytes = ?, updated_at = ?,
+                        active = 1, updated_at = ?,
                         token_version = token_version + 1
                     WHERE id = ?
                     """,
-                    (pw_hash, DEFAULT_QUOTA_BYTES, now, existing["id"]),
+                    (pw_hash, now, existing["id"]),
                 )
                 row = conn.execute("SELECT * FROM users WHERE id = ?", (existing["id"],)).fetchone()
                 return self._serialize_user(row, conn)
@@ -543,7 +569,7 @@ class CloudStore:
                 shutil.rmtree(user_dir, ignore_errors=True)
             return {"deleted": True, "id": target_id, "username": username}
 
-    # ---------------- Cloud Storage (Per-User 1 GB Cap) ----------------
+    # ---------------- Cloud Storage (Per-User Quota) ----------------
 
     def _user_dir(self, user_id: int) -> Path:
         return self.users_root / str(int(user_id))
@@ -694,10 +720,10 @@ class CloudStore:
 
             used = self._recalc_used_bytes(conn, user_id)
             quota = int(user["quota_bytes"])
-            if used + len(data) > quota:
+            if quota > 0 and used + len(data) > quota:
                 raise ApiError(
                     413,
-                    "云端存储空间不足（单账号上限 1 GB），请先清理旧备份",
+                    f"云端存储空间不足（当前配额 {format_bytes(quota)}），请先清理旧备份或联系管理员扩容",
                     "QUOTA_EXCEEDED",
                     {
                         "used_bytes": used,
@@ -814,10 +840,10 @@ class CloudStore:
 
             used = self._recalc_used_bytes(conn, user_id)
             quota = int(user["quota_bytes"])
-            if used + len(compressed) > quota:
+            if quota > 0 and used + len(compressed) > quota:
                 raise ApiError(
                     413,
-                    "云端存储空间不足（单账号上限 1 GB），请先清理旧备份",
+                    f"云端存储空间不足（当前配额 {format_bytes(quota)}），请先清理旧备份或联系管理员扩容",
                     "QUOTA_EXCEEDED",
                     {"used_bytes": used, "quota_bytes": quota, "incoming_bytes": len(compressed)},
                 )
@@ -888,7 +914,7 @@ class CloudStore:
                 },
                 "used_bytes": used_after,
                 "quota_bytes": quota,
-                "remaining_bytes": max(0, quota - used_after),
+                "remaining_bytes": self._remaining_bytes(quota, used_after),
             }
 
     def get_snapshot(self, user_id: int, snap_id: str) -> dict:
@@ -937,7 +963,7 @@ class CloudStore:
                 "freed_bytes": gc["freed_bytes"] + int(row["size"]),
                 "used_bytes": gc["used_bytes"],
                 "quota_bytes": quota,
-                "remaining_bytes": max(0, quota - gc["used_bytes"]),
+                "remaining_bytes": self._remaining_bytes(quota, gc["used_bytes"]),
             }
 
     def run_user_gc(self, user_id: int) -> dict:
@@ -949,7 +975,7 @@ class CloudStore:
             return {
                 **gc,
                 "quota_bytes": quota,
-                "remaining_bytes": max(0, quota - gc["used_bytes"]),
+                "remaining_bytes": self._remaining_bytes(quota, gc["used_bytes"]),
             }
 
 
@@ -1235,12 +1261,15 @@ class CloudHandler(BaseHTTPRequestHandler):
                     return self.respond_json(200, {"users": store.admin_list_users(q, cf)})
                 if self.command == "POST":
                     data = self.read_json(8192)
+                    raw_quota = data.get("quota_bytes", DEFAULT_QUOTA_BYTES)
+                    if raw_quota is None:
+                        raw_quota = DEFAULT_QUOTA_BYTES
                     created = store.admin_create_user(
                         data.get("username", ""),
                         data.get("password", ""),
                         data.get("nickname", ""),
                         bool(data.get("cloud_enabled", False)),
-                        int(data.get("quota_bytes", DEFAULT_QUOTA_BYTES)),
+                        raw_quota,
                     )
                     return self.respond_json(201, {"user": created})
 
