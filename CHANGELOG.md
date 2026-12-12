@@ -13,6 +13,24 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 - 
 
+## [2.5.0] - 2026-12-12
+
+### Added
+- **魔法工坊（`/magic/:date`）**：在编辑页左上角新增「魔法按钮」，可把一张照片做成特效视频。内置 12 个运镜模板与 8 款滤镜，全部由单 pass WebGL 着色器在本机实时渲染（运镜、调色、颗粒、漏光、粒子），零上传、零模型下载；编码优先走 WebCodecs H.264 + `mp4-muxer`，不支持时自动回退到 MediaRecorder。生成结果可直接写入当天日记、另存到手机相册或删除。
+- **记录支持视频**：日记记录新增 `videos` 字段并按 `videos:<id>` 分片存储，完整纳入本地快照备份、JSON 导入导出、云端同步与空间统计；详情页内联静音循环播放。
+- **鸿蒙（HarmonyOS）版本**：新增去云构建模式（`vite.config.ts` 将 `@/lib/cloud` 替换为 `src/lib/cloud.noop.ts`，`src/lib/features.ts` 导出 `CLOUD_ENABLED`），鸿蒙包不注册 `/account`、`/admin` 路由，隐藏账号卡、设置云端区、备份云端页签与隐私门云端条目；新增 `tools/build-hap.mjs` 与 `npm run harmony` / `npm run harmony:hap` 打包脚本。
+- **联系作者渠道**：关于页、隐私政策与 README 补充 QQ 号 `206630078`，方便用户直接联系。
+
+### Changed
+- **界面与交互打磨**：详情页移除双层底栏；今日已有记录时隐藏悬浮新建按钮；卡片描边不再漏出 1px 底色；日历、年册与设置标题对比度提升；分享页样式卡固定两行说明；搜索页无条件时展示全部记录；周视图未记录占位改为轻量虚线；统计页地点条改用中性墨色。
+- **视频另存相册**：Android 改用 `Video.Media` 写入 `Movies/拾光`，鸿蒙改用 `PhotoType.VIDEO`，不再沿用图片的 `image/jpeg` MIME。
+- **鸿蒙版不检查应用内更新**：发布服务只发 Android APK，鸿蒙端关闭更新检查（`UPDATE_SUPPORTED`），改由应用市场或手动安装 HAP 升级，界面上如实说明。
+
+### Fixed
+- 修复云端服务孤儿块回收只扫描 `photos` 引用、导致已同步的视频可能被误删的问题（`server/shiguang_cloud/server.py` 现同时扫描 `videos`）。
+- 修复保存视频到相册时 MIME 被固定为 `image/jpeg` 的问题。
+- 修复 Vue scoped CSS 中 `.bar` 样式污染 `AppBar` 根节点的问题。
+
 ## [2.4.1] - 2026-12-02
 
 ### Changed

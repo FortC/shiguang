@@ -9,6 +9,7 @@ import PrivacyGate from '@/components/PrivacyGate.vue'
 import Mark from '@/components/Mark.vue'
 import { acceptPrivacy, initStore, state } from '@/stores/app'
 import { refreshAuthProfile } from '@/stores/auth'
+import { CLOUD_ENABLED } from '@/lib/features'
 import { hideSplash } from '@/lib/native'
 import { applyTheme, onSystemThemeChange } from '@/lib/theme'
 import { BRAND } from '@/lib/brand'
@@ -87,7 +88,7 @@ onMounted(async () => {
     requestAnimationFrame(() => hideSplash())
     if (state.settings.privacyAccepted) {
       void requestPersistentStorage()
-      void refreshAuthProfile(true)
+      if (CLOUD_ENABLED) void refreshAuthProfile(true)
       scheduleAutoUpdateCheck()
     }
   }
@@ -105,7 +106,7 @@ onSystemThemeChange(() => {
 function onAccept() {
   acceptPrivacy()
   void requestPersistentStorage()
-  void refreshAuthProfile(true)
+  if (CLOUD_ENABLED) void refreshAuthProfile(true)
   scheduleAutoUpdateCheck()
   if (!state.settings.onboarded) router.replace('/welcome')
 }

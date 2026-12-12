@@ -15,8 +15,8 @@ android {
         applicationId "com.shiguang.diary"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode(envVersionCode ? envVersionCode.toInteger() : 16)
-        versionName(envVersionName ?: "2.4.1")
+        versionCode(envVersionCode ? envVersionCode.toInteger() : 17)
+        versionName(envVersionName ?: "2.5.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

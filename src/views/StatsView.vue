@@ -314,7 +314,8 @@ const moodLabel = (k: string) => MOODS.find((m) => m.key === k)?.label || k
 .ltrack i {
   display: block;
   height: 100%;
-  background: var(--jade);
+  /* 不用 --jade：界面上的彩色只该来自照片和琥珀，地点排行是次要信息，走中性灰 */
+  background: var(--ink-3);
   border-radius: 2px;
 }
 .locs b {

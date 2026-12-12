@@ -46,6 +46,16 @@ export function dataURLToBlob(dataURL: string): Blob {
   return new Blob([arr], { type: mime })
 }
 
+/** Blob → dataURL。视频成片要按 dataURL 存进 IndexedDB，和照片保持同一种存法 */
+export function blobToDataURL(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader()
+    fr.onload = () => resolve(String(fr.result))
+    fr.onerror = () => reject(new Error('读取文件失败'))
+    fr.readAsDataURL(blob)
+  })
+}
+
 export function downloadDataURL(dataURL: string, filename: string): void {
   const a = document.createElement('a')
   a.href = dataURL

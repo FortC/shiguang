@@ -14,6 +14,7 @@ import {
   type ThemeMode,
 } from '@/stores/app'
 import { isCloudEnabled, isLoggedIn, isSuperAdmin, authState } from '@/stores/auth'
+import { CLOUD_ENABLED } from '@/lib/features'
 import { createLocalSnapshot, exportBackupToDownloads } from '@/lib/backup'
 import { downscaleDataURL, fileToCompressedDataURL } from '@/lib/image'
 import { haptic, isNative, pickPhoto } from '@/lib/native'
@@ -29,6 +30,7 @@ import {
   performUpdateInstall,
   setAutoCheckUpdate,
   setUpdateChannel,
+  UPDATE_SUPPORTED,
   updateState,
   type UpdateChannel,
 } from '@/lib/updater'
@@ -177,8 +179,8 @@ async function doInstallUpdate() {
     <AppBar back title="设置" />
 
     <div class="scroll">
-      <!-- 账号与云端 -->
-      <section class="blk">
+      <!-- 账号与云端（去云构建下整块不渲染） -->
+      <section v-if="CLOUD_ENABLED" class="blk">
         <h2 class="bh">账号与云端</h2>
         <button class="row press" @click="router.push('/account')">
           <span class="rl">{{ isLoggedIn ? `${authState.user?.nickname}（@${authState.user?.username}）` : '登录 / 注册拾光账号' }}</span>
@@ -260,11 +262,15 @@ async function doInstallUpdate() {
 
       <!-- 软件更新（灰度更新） -->
       <section class="blk">
-        <h2 class="bh">软件更新（灰度放量）</h2>
+        <h2 class="bh">软件更新</h2>
         <div class="row stat">
           <span class="rl">当前版本</span>
-          <span class="rv num">v{{ BRAND.version }} ({{ BRAND.build }}) · 分组 #{{ updateState.cohort >= 0 ? updateState.cohort : '--' }}</span>
+          <span class="rv num">v{{ BRAND.version }} ({{ BRAND.build }})</span>
         </div>
+        <p v-if="!UPDATE_SUPPORTED" class="tip">
+          鸿蒙版暂不支持应用内更新：请通过应用市场，或下载最新 HAP 手动安装来升级。
+        </p>
+        <template v-else>
         <div class="ch-row">
           <button
             v-for="c in channels"
@@ -325,6 +331,7 @@ async function doInstallUpdate() {
         <p v-else-if="updateState.result?.status === 'rolling'" class="tip">
           检测到新版 v{{ updateState.result.latestVersion }} 正在 {{ updateState.result.rolloutPercent }}% 灰度放量中（本机匿名分组 #{{ updateState.result.bucket }}），待放量扩大后将自动推送。
         </p>
+        </template>
       </section>
 
       <!-- 数据与备份 -->
@@ -335,7 +342,7 @@ async function doInstallUpdate() {
           <span class="rv">{{ stats.total }} 条 · {{ stats.photos }} 张照片</span>
         </div>
         <button class="row press" @click="router.push('/backup')">
-          <span class="rl">本地快照、导入还原与云端保存</span>
+          <span class="rl">{{ CLOUD_ENABLED ? '本地快照、导入还原与云端保存' : '本地快照与导入还原' }}</span>
           <span class="rv accent">打开中心</span>
           <Icon name="right" :size="14" />
         </button>
@@ -348,7 +355,9 @@ async function doInstallUpdate() {
           <Icon name="trash" :size="15" />
         </button>
         <p class="tip">
-          日记数据优先保存在本机。建议定期在「数据与备份」中心创建本机快照或导出到下载目录；已开通云端保存的账号可增量备份至发布服务器（上限 1 GB）。
+          日记数据优先保存在本机。建议定期在「数据与备份」中心创建本机快照或导出到下载目录{{
+            CLOUD_ENABLED ? '；已开通云端保存的账号可增量备份至发布服务器（上限 1 GB）' : ''
+          }}。
         </p>
       </section>
 
@@ -401,7 +410,7 @@ async function doInstallUpdate() {
   margin: 18px 0 4px;
   font-size: 10.5px;
   font-weight: 600;
-  color: var(--ink-4);
+  color: var(--ink-3);
   letter-spacing: 0.14em;
 }
 .row {

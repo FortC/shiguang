@@ -10,7 +10,7 @@
 - 素材与来源：代码从零编写，图标与底图全部由本项目源码生成，见 [NOTICE.md](NOTICE.md)
 - 许可：MIT
 
-> **安卓安装包**：放在 `release/` 或从官方发布直链下载，取版本号最大的那份即可（当前最新版本 `v2.4.1`）。
+> **安卓安装包**：放在 `release/` 或从官方发布直链下载，取版本号最大的那份即可（当前最新版本 `v2.5.0`）。
 > minSdk 24（Android 7.0+）/ targetSdk 36，已签名，可直接安装。
 
 ---
@@ -323,6 +323,27 @@ v2.1.1 的做法是**把选择权收回应用内**：
 - 云端服务端 `server/shiguang_cloud`（`v1.1.0`）、发布服务器独立 Web 管理控制台与 App 内 `/admin` 控制台均取消单账号最大 1 GB 硬上限，支持自定义任意 MB 配额或设为 `0`（不限容量），并提供 `1 GB / 5 GB / 10 GB / 20 GB / 不限` 快捷档位。
 - App 内账号、云端备份与个人页同步支持大于 1 GB 与「不限容量」状态展示。
 
+### 2.17 魔法工坊：把一张照片做成特效视频（v2.5.0）
+
+编辑页左上角多了一个魔法按钮，点进去是 `/magic/:date`。选一张照片 + 一个模板 + 一款滤镜，
+就能得到一段几秒的特效视频 —— 全部在本机完成，照片不出设备、不下载任何模型。
+
+| 环节 | 做法 |
+|---|---|
+| 渲染 | `src/lib/fx/shader.ts` 单 pass WebGL 片元着色器，一次绘制里完成运镜、调色、胶片颗粒、漏光与粒子；`frameAt(t)` 按时间给出每一帧参数 |
+| 模板与滤镜 | `src/lib/fx/presets.ts` 内置 12 个运镜模板与 8 款滤镜，输出尺寸统一走 `fitEvenSize()`（编码器要求宽高为偶数） |
+| 编码 | `src/lib/fx/encode.ts` 优先 WebCodecs H.264 + `mp4-muxer` 封装成 MP4；浏览器不支持时回退 `MediaRecorder` |
+| 写进日记 | 生成的视频存为记录的 `videos` 字段（按 `videos:<id>` 分片存储），完整纳入本地快照备份、JSON 导入导出、云端同步与空间统计；详情页内联静音循环播放 |
+| 另存相册 | Android 走 `Video.Media` 写入 `Movies/拾光`，鸿蒙走 `PhotoType.VIDEO` |
+
+> **关于 AI 图生视频**：`src/lib/fx/ai.ts` 预留了模型包状态机与 `requestI2V()` 接口，目前如实返回
+> unsupported —— 社区的 MobileI2V 只有 Core ML 转换与 iOS demo，没有 Android 实现和现成的端侧权重，
+> 硬接进来只会得到一个骗人的按钮。等有可用的端侧方案再开。
+
+这一版同时做了 8 处界面打磨（详情页去掉双层底栏、今日已记录时隐藏悬浮按钮、卡片描边不漏底色、
+标题对比度提升、分享页样式卡固定两行、搜索页无条件时展示全部记录、周视图占位改轻量虚线、
+统计页地点条改中性墨色），并补上了鸿蒙去云版本与 QQ 联系渠道（`206630078`）。
+
 ---
 
 ## 三、上架前的清单
@@ -370,7 +391,7 @@ PYTHONPATH=/opt/shiguang-cloud python3 -m shiguang_cloud seed-superadmin \
 | 项 | 值 |
 | --- | --- |
 | 包名 | `com.shiguang.diary` |
-| 版本 | versionName `2.4.1` / versionCode `16` |
+| 版本 | versionName `2.5.0` / versionCode `17` |
 | SDK | minSdk 24（Android 7.0+），targetSdk 36，compileSdk 36 |
 | 签名 | APK Signature Scheme v2；`android/app/shiguang-release.jks` 是当前密钥，`legacy-release.jks` 只用于给 2.1.x 老用户发兼容版 |
 | ABI | arm64-v8a / armeabi-v7a / x86 / x86_64 |
@@ -437,6 +458,33 @@ npm run android:apk:compat  # 兼容版（旧密钥 android/app/legacy-release.j
 
 `base: './'` 已配好，WebView 可直接加载；`androidScheme` 用默认的 `https://localhost`，
 因此 `usesCleartextTraffic="false"`，应用除本地 WebView 外不访问任何网络。
+
+### 打包成鸿蒙 HAP（命令行，不用打开 DevEco）
+
+鸿蒙版和安卓版共用同一份前端产物，跑在 ArkWeb 里，ArkTS 侧只补浏览器做不到的事
+（`harmony/entry/src/main/ets/common/HarmonyBridge.ets`）。
+
+**鸿蒙版目前不带账号与云端保存**，也不做应用内更新：
+
+- 构建时 `vite build --mode harmony` 会把 `@/lib/cloud` 别名换成 `src/lib/cloud.noop.ts`，
+  真正的云客户端不进包；`/account`、`/admin` 路由不注册，账号卡与云端 tab 不渲染；
+- 隐私政策 / 用户协议 / 权限说明同步换成这个版本的真实行为（由 `src/lib/legal.ts` 按构建开关生成）；
+- 更新检查在鸿蒙上关闭：发布服务只发 Android APK，给鸿蒙用户推一个装不上的包没有意义。
+
+```bash
+npm run harmony       # 去云构建前端 + 同步进 harmony/entry/src/main/resources/rawfile/www
+npm run harmony:hap   # hvigorw assembleHap → release/shiguang-<版本>-unsigned.hap
+npm run harmony:hap -- release
+```
+
+脚本会自动找 DevEco Studio 自带的 node / JDK / SDK，找不到时手动指定：
+
+```bash
+DEVECO_HOME="C:/Program Files/Huawei/DevEco Studio" npm run harmony:hap
+```
+
+产物默认**未签名**，装机或上架前要在 DevEco Studio 里配置签名
+（File → Project Structure → Signing Configs，勾选自动签名）。
 
 ---
 
@@ -521,6 +569,7 @@ release/                  可直接安装的 APK
 
 - 作者：Caoyuhao
 - 邮箱：[1245507952@qq.com](mailto:1245507952@qq.com)
+- QQ：206630078
 - 个人主页：https://www.clblog.online
 - GitHub：https://github.com/FortC/shiguang
 - Gitee：https://gitee.com/caoyuhao97/shiguang

@@ -115,7 +115,7 @@ async function save() {
             <span class="rwd serif">{{ d.weekday }}</span>
             <span class="rwn num serif">{{ Number(d.date.slice(-2)) }}</span>
           </div>
-          <div class="rw-m">
+          <div class="rw-m" :class="{ none: !(d.has && d.photo) }">
             <img v-if="d.has && d.photo" :src="d.photo" alt="" />
             <div v-else class="rw-empty serif">未记录</div>
           </div>
@@ -225,13 +225,17 @@ async function save() {
   height: 100%;
   object-fit: cover;
 }
+/* 没记录的日子只留一圈虚线：整屏灰方块太重，虚线更像「这里还空着」 */
+.rw-m.none {
+  background: transparent;
+}
 .rw-empty {
   width: 100%;
   height: 100%;
   display: grid;
   place-items: center;
   font-size: 9.5px;
-  color: var(--ink-4);
+  color: var(--ink-3);
   border: 1px dashed var(--line);
   border-radius: 7px;
   letter-spacing: 0.08em;
@@ -252,7 +256,7 @@ async function save() {
 .rwh {
   margin: 0;
   font-size: 11px;
-  color: var(--ink-4);
+  color: var(--ink-3);
 }
 
 .preview {

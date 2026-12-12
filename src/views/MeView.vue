@@ -15,6 +15,7 @@ import {
   refreshAuthProfile,
 } from '@/stores/auth'
 import { BRAND } from '@/lib/brand'
+import { CLOUD_ENABLED } from '@/lib/features'
 import { formatBytes } from '@/lib/crypto'
 import { fromKey } from '@/lib/date'
 import { updateState } from '@/lib/updater'
@@ -23,7 +24,7 @@ const router = useRouter()
 const now = new Date()
 
 onMounted(() => {
-  if (isLoggedIn.value && !authState.syncedOnce) {
+  if (CLOUD_ENABLED && isLoggedIn.value && !authState.syncedOnce) {
     void refreshAuthProfile(true)
   }
 })
@@ -77,7 +78,7 @@ const rows = computed(() => {
       path: '/about',
     },
   ]
-  if (isSuperAdmin.value) {
+  if (CLOUD_ENABLED && isSuperAdmin.value) {
     list.unshift({
       k: 'admin',
       icon: 'users',
@@ -116,8 +117,8 @@ const rows = computed(() => {
         </div>
       </section>
 
-      <!-- 账号与云端状态卡 -->
-      <section class="acct-wrap">
+      <!-- 账号与云端状态卡（去云构建下整块不渲染） -->
+      <section v-if="CLOUD_ENABLED" class="acct-wrap">
         <button class="acct-card press" @click="router.push('/account')">
           <span class="ac-ic" :class="{ on: isCloudEnabled }">
             <Icon :name="isCloudEnabled ? 'cloud' : 'user'" :size="18" />
@@ -210,7 +211,9 @@ const rows = computed(() => {
         <p>
           {{ stats.words.toLocaleString() }} 个字、{{ stats.photos }} 张照片都优先保存在这台设备上。
           {{ stats.firstDate ? '从 ' + fromKey(stats.firstDate).getFullYear() + ' 年开始，' : '' }}
-          支持本机快照、导出文件还原{{ isCloudEnabled ? '以及 1 GB 云端增量备份' : '，或联系管理员开通云端保存' }}。
+          支持本机快照与导出文件还原{{
+            !CLOUD_ENABLED ? '' : isCloudEnabled ? '以及 1 GB 云端增量备份' : '，或联系管理员开通云端保存'
+          }}。
         </p>
         <button class="pr-btn press" @click="router.push('/backup')">打开备份与还原中心</button>
       </section>

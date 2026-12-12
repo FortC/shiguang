@@ -5,7 +5,8 @@ import AppBar from '@/components/AppBar.vue'
 import Icon from '@/components/Icon.vue'
 import Mark from '@/components/Mark.vue'
 import { BRAND } from '@/lib/brand'
-import { checkForUpdate, ensureCohort, updateState } from '@/lib/updater'
+import { CLOUD_ENABLED } from '@/lib/features'
+import { checkForUpdate, ensureCohort, UPDATE_SUPPORTED, updateState } from '@/lib/updater'
 import { toast } from '@/lib/toast'
 
 const router = useRouter()
@@ -49,13 +50,17 @@ function openLink(url: string) {
 
       <section class="card">
         <p class="intro">
-          离线优先的开源照片日记：一天一页照片与随笔，每天的主题色由当天封面照片决定。支持本地快照备份还原、灰度增量更新，以及可选开通的 1 GB 云端保存。
+          离线优先的开源照片日记：一天一页照片与随笔，每天的主题色由当天封面照片决定。支持本地快照备份还原、灰度增量更新{{
+            CLOUD_ENABLED ? '，以及可选开通的 1 GB 云端保存' : ''
+          }}。
         </p>
 
         <div class="grid">
           <span>作者</span><b>{{ BRAND.author }}</b>
           <span>邮箱</span>
           <a :href="`mailto:${BRAND.email}`">{{ BRAND.email }}</a>
+          <span>QQ</span>
+          <b class="num">{{ BRAND.qq }}</b>
           <span>个人主页</span>
           <button class="lnk press" @click="openLink(BRAND.homepage)">
             {{ BRAND.homepage }} <Icon name="external" :size="12" />
@@ -78,7 +83,7 @@ function openLink(url: string) {
       </section>
 
       <section class="menu">
-        <button class="mrow press" :disabled="updateState.checking" @click="doCheck">
+        <button v-if="UPDATE_SUPPORTED" class="mrow press" :disabled="updateState.checking" @click="doCheck">
           <Icon name="refresh" :size="18" />
           <span>{{ updateState.checking ? '正在检查灰度更新…' : '检查软件更新' }}</span>
           <span class="ms num">分组 #{{ updateState.cohort >= 0 ? updateState.cohort : '--' }}</span>

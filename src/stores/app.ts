@@ -11,6 +11,13 @@ export type Rec = {
   text: string
   /** dataURL 列表，第一张是封面 */
   photos: string[]
+  /**
+   * 魔法工坊生成的视频（dataURL，video/mp4）。
+   *
+   * 和 photos 一样按记录分键存，本体不进索引 —— 一条 3 秒 720p 的 H.264
+   * 约 1~2MB，base64 之后更大，跟着索引全量重写会拖垮每一次输入。
+   */
+  videos: string[]
   mood: string
   weather: string
   location: string
@@ -80,12 +87,16 @@ const K_SETTINGS = 'settings'
  * 索引只有几十 KB，照片只在真的变了时才写。
  */
 const P_PHOTOS = 'photos:'
+/** 视频与照片同构：索引只留条数，本体按 `videos:<记录id>` 单独存 */
+const P_VIDEOS = 'videos:'
 
 let saveTimer: number | undefined
 let writeQueue: Promise<void> = Promise.resolve()
 
 /** 已落盘的照片签名，用来跳过没变的记录 */
 const photoSig = new Map<string, number>()
+/** 已落盘的视频签名 */
+const videoSig = new Map<string, number>()
 
 /**
  * 照片数组的轻量指纹：必须**对顺序敏感**。
@@ -128,22 +139,37 @@ async function writeAll(): Promise<void> {
   try {
     for (const r of state.records) {
       const sig = sigOf(r.photos)
-      if (photoSig.get(r.id) === sig) continue
-      await idbSet(P_PHOTOS + r.id, [...r.photos])
-      photoSig.set(r.id, sig)
+      if (photoSig.get(r.id) !== sig) {
+        await idbSet(P_PHOTOS + r.id, [...r.photos])
+        photoSig.set(r.id, sig)
+      }
+      const vsig = sigOf(r.videos)
+      if (videoSig.get(r.id) !== vsig) {
+        await idbSet(P_VIDEOS + r.id, [...r.videos])
+        videoSig.set(r.id, vsig)
+      }
     }
-    // 索引不带照片本体：单条记录此时只有几百字节
-    const index = state.records.map((r) => JSON.parse(JSON.stringify({ ...r, photos: [] })))
+    // 索引不带照片和视频本体：单条记录此时只有几百字节
+    const index = state.records.map((r) =>
+      JSON.parse(JSON.stringify({ ...r, photos: [], videos: [] })),
+    )
     await idbSet(K_RECORDS, index)
     await idbSet(K_SETTINGS, JSON.parse(JSON.stringify(state.settings)))
 
-    // 删掉的记录不能把照片留在库里
+    // 删掉的记录不能把照片和视频留在库里
     const alive = new Set(state.records.map((r) => r.id))
     for (const key of await idbKeys(P_PHOTOS)) {
       const id = key.slice(P_PHOTOS.length)
       if (!alive.has(id)) {
         await idbDel(key)
         photoSig.delete(id)
+      }
+    }
+    for (const key of await idbKeys(P_VIDEOS)) {
+      const id = key.slice(P_VIDEOS.length)
+      if (!alive.has(id)) {
+        await idbDel(key)
+        videoSig.delete(id)
       }
     }
   } catch (err) {
@@ -168,6 +194,7 @@ export function normalizeRecord(r: Partial<Rec>): Rec | null {
     photos: Array.isArray(r.photos)
       ? r.photos.filter((p) => typeof p === 'string').map(fixPhotoSrc)
       : [],
+    videos: Array.isArray(r.videos) ? r.videos.filter((v) => typeof v === 'string') : [],
     mood: r.mood || '',
     weather: r.weather || '',
     location: r.location || '',
@@ -198,6 +225,14 @@ export async function initStore() {
       }
       const rec = normalize({ ...raw, photos })
       if (!rec) continue
+      // 视频只有分片这一种存法；索引里留了条数就说明分片在
+      if (raw?.id) {
+        const vchunk = await idbGet<string[]>(P_VIDEOS + raw.id)
+        if (Array.isArray(vchunk) && vchunk.length) {
+          rec.videos = vchunk.filter((v) => typeof v === 'string')
+          videoSig.set(rec.id, sigOf(rec.videos))
+        }
+      }
       loaded.push(rec)
       // 只有从分片读出来的才记签名；旧格式要留空，第一次保存时才会真正写进去
       if (separate) photoSig.set(rec.id, sigOf(rec.photos))
@@ -289,12 +324,14 @@ function longestStreakOf(sortedKeys: string[]): number {
 export const stats = computed(() => {
   const keys = [...new Set(state.records.map((r) => r.date))].sort()
   const photos = state.records.reduce((n, r) => n + r.photos.length, 0)
+  const videos = state.records.reduce((n, r) => n + r.videos.length, 0)
   const months = new Set(keys.map((k) => k.slice(0, 7))).size
   const sorted = [...keys].sort()
   return {
     total: state.records.length,
     days: keys.length,
     photos,
+    videos,
     months,
     streak: streakOf(new Set(keys)),
     longest: longestStreakOf(sorted),
@@ -420,6 +457,7 @@ export function emptyRecord(date: string): Rec {
     date,
     text: '',
     photos: [],
+    videos: [],
     mood: '',
     weather: '',
     location: '',

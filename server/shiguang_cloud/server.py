@@ -774,13 +774,21 @@ class CloudStore:
 
         referenced_hashes: set[str] = set()
         photos_count = 0
+        videos_count = 0
         for rec in records:
             if not isinstance(rec, dict):
                 continue
-            photos = rec.get("photos")
-            if isinstance(photos, list):
-                for item in photos:
-                    photos_count += 1
+            # 照片与视频都是 blob 引用；视频不进 referenced_hashes 的话，
+            # 裁剪旧快照时 _gc_orphan_blobs 会把它们当孤儿块回收掉。
+            for field in ("photos", "videos"):
+                items = rec.get(field)
+                if not isinstance(items, list):
+                    continue
+                for item in items:
+                    if field == "photos":
+                        photos_count += 1
+                    else:
+                        videos_count += 1
                     if isinstance(item, str) and item.startswith("blob:"):
                         h = item[5:]
                         if not SHA256_RE.fullmatch(h):
@@ -908,6 +916,7 @@ class CloudStore:
                     "app_version": app_version,
                     "records_count": len(records),
                     "photos_count": photos_count,
+                    "videos_count": videos_count,
                     "size": len(compressed),
                     "payload_sha256": payload_sha,
                     "created_at": now,

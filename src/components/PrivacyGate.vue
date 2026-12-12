@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { LEGAL_DOCS, type DocId } from '@/lib/legal'
 import { BRAND, DOC_VERSION } from '@/lib/brand'
+import { CLOUD_ENABLED } from '@/lib/features'
 import Mark from './Mark.vue'
 import Icon from './Icon.vue'
 import { haptic, isNative } from '@/lib/native'
@@ -85,7 +86,7 @@ async function quit() {
             <i>照片和文字默认保存在这台设备的本地存储，不登录账号也能完整离线使用，支持本地快照备份还原。</i>
           </div>
         </li>
-        <li>
+        <li v-if="CLOUD_ENABLED">
           <span class="pi"><Icon name="cloud" :size="19" /></span>
           <div>
             <b>云端保存可选</b>
@@ -96,7 +97,11 @@ async function quit() {
           <span class="pi"><Icon name="shield" :size="19" /></span>
           <div>
             <b>无广告、无追踪</b>
-            <i>不接入任何第三方广告、统计或推送 SDK；灰度更新检查仅使用随机匿名分组号，不上传设备标识。</i>
+            <i>{{
+              CLOUD_ENABLED
+                ? '不接入任何第三方广告、统计或推送 SDK；灰度更新检查仅使用随机匿名分组号，不上传设备标识。'
+                : '不接入任何第三方广告、统计或推送 SDK；应用自身不发起任何网络请求。'
+            }}</i>
           </div>
         </li>
       </ul>

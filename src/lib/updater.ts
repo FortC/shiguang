@@ -114,6 +114,15 @@ export const updateState = reactive({
   result: loadLastResult() as UpdateCheckResult | null,
 })
 
+/**
+ * 鸿蒙版没有应用内更新。
+ *
+ * 发布服务目前只发 Android APK，检查逻辑在鸿蒙上会回退到 android 通道，
+ * 于是给鸿蒙用户推一个根本装不上的安装包 —— 还不如不检查。
+ * 鸿蒙版只能通过应用市场或手动安装 HAP 升级，界面上要如实说明。
+ */
+export const UPDATE_SUPPORTED = platform !== 'harmony'
+
 let cohortInitPromise: Promise<number> | null = null
 
 export function ensureCohort(): Promise<number> {
@@ -198,6 +207,10 @@ export async function checkForUpdate(opts?: {
   channel?: UpdateChannel
   silent?: boolean
 }): Promise<UpdateCheckResult | null> {
+  if (!UPDATE_SUPPORTED) {
+    if (!opts?.silent) updateState.error = '鸿蒙版暂不支持应用内更新'
+    return null
+  }
   if (updateState.checking) return updateState.result
   updateState.checking = true
   updateState.error = ''
@@ -338,7 +351,7 @@ export async function checkForUpdate(opts?: {
 
 /** 启动后静默检查一次（不阻塞首屏、离线静默跳过） */
 export function scheduleAutoUpdateCheck(): void {
-  if (!updateState.autoCheck) return
+  if (!UPDATE_SUPPORTED || !updateState.autoCheck) return
   void ensureCohort()
   window.setTimeout(() => {
     void checkForUpdate({ silent: true })

@@ -4,6 +4,7 @@
  * 版本号由 package.json 运行时读取，确保应用内展示、灰度检查与构建清单始终一致。
  */
 import pkg from '../../package.json'
+import { CLOUD_ENABLED } from './features'
 
 export const BRAND = {
   /** 应用名（桌面图标下的文字、关于页、隐私政策里都用它） */
@@ -19,18 +20,20 @@ export const BRAND = {
   /** 运行时从 package.json 读取版本号 */
   version: pkg.version,
   /** 与 Android versionCode / 鸿蒙 versionCode 对齐 */
-  build: 16,
+  build: 17,
   packageId: 'com.shiguang.diary',
   /** 发布人信息 */
   author: 'Caoyuhao',
   email: '1245507952@qq.com',
+  /** QQ 号（联系作者） */
+  qq: '206630078',
   homepage: 'https://www.clblog.online',
   github: 'https://github.com/FortC/shiguang',
   gitee: 'https://gitee.com/caoyuhao97/shiguang',
   /** 官方 HTTPS 灰度更新与安装包直链入口 */
   updateBaseUrl: 'https://www.clblog.online/dl',
-  /** 官方 HTTPS 账号与云端备份接口（存储落在独立发布服务器，默认配额 1 GB，管理员可自定义或设为不限） */
-  cloudBaseUrl: 'https://www.clblog.online/shiguang-api',
+  /** 官方 HTTPS 账号与云端备份接口（存储落在独立发布服务器，默认配额 1 GB，管理员可自定义或设为不限）。去云构建下留空，不把用不到的端点带进包 */
+  cloudBaseUrl: CLOUD_ENABLED ? 'https://www.clblog.online/shiguang-api' : '',
   /** 新账号默认云端容量配额：1 GiB（管理员可在管理端按需调整或设为 0 不限） */
   cloudQuotaBytes: 1024 * 1024 * 1024,
   /** 备案号（App 备案通过后填入） */

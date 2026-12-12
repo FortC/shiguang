@@ -74,6 +74,7 @@ struct Index {
             'pickPhoto',
             'pickText',
             'saveImage',
+            'saveVideo',
             'shareImage',
             'saveText',
             'setStatusBar',

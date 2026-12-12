@@ -1,7 +1,7 @@
 {
   "name": "shiguang",
   "private": true,
-  "version": "2.4.1",
+  "version": "2.5.0",
   "type": "module",
   "description": "拾光 - 离线优先的开源照片日记：一天一页，颜色由当天的照片决定，支持灰度更新、本地快照备份还原与可选云端保存",
   "author": "Caoyuhao <1245507952@qq.com>",
@@ -37,11 +37,13 @@
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "android:sync": "npm run build && cap sync android",
     "android:open": "cap open android",
-    "android:apk": "npm run android:sync && cd android && gradlew.bat assembleRelease",
+    "android:apk": "npm run android:sync && node tools/build-apk.mjs",
     "android:apk:compat": "npm run android:sync && node tools/build-compat.mjs",
     "android:assets": "python tools/gen_android_assets.py",
-    "harmony": "npm run build && node tools/sync-harmony.mjs",
-    "harmony:hap": "node tools/build-hap.mjs"
+    "harmony": "npm run build:harmony && node tools/sync-harmony.mjs",
+    "harmony:hap": "node tools/build-hap.mjs",
+    "prebuild:harmony": "npm run clean && npm run fonts && npm run atmo",
+    "build:harmony": "vue-tsc --noEmit && vite build --mode harmony"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",
@@ -54,6 +56,7 @@
     "@capacitor/share": "^8.0.3",
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.4",
+    "mp4-muxer": "^5.2.2",
     "vue": "^3.4.38",
     "vue-router": "^4.4.3"
   },

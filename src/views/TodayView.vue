@@ -431,7 +431,8 @@ function openRecall() {
       <p class="foot">{{ state.settings.watermark ? '拾光 · 一天一页' : '' }}</p>
     </div>
 
-    <button class="fab press" aria-label="记录今天" @click="goWrite">
+    <!-- 今日已记录时不显示悬浮按钮：上方「继续编辑」已经够用，按钮会压住数据条 -->
+    <button v-if="!todayRec" class="fab press" aria-label="记录今天" @click="goWrite">
       <Icon name="plus" :size="23" :stroke="1.9" />
     </button>
 

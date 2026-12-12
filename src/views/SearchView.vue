@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppBar from '@/components/AppBar.vue'
 import Icon from '@/components/Icon.vue'
 import Glyph from '@/components/Glyph.vue'
-import { allTags, byDate, recordsDesc, searchRecords, state } from '@/stores/app'
+import { allTags, byDate, searchRecords } from '@/stores/app'
 import { fromKey } from '@/lib/date'
 import { MOODS } from '@/lib/meta'
 
@@ -93,39 +93,36 @@ function reset() {
           </div>
         </section>
 
-        <p class="hint">共 {{ recordsDesc.length }} 天记录 · {{ state.records.length }} 条内容</p>
       </template>
 
-      <!-- 结果 -->
-      <template v-else>
-        <p class="count">找到 <b class="num">{{ results.length }}</b> 天</p>
+      <!-- 结果：没输条件时就是全部记录，不让下半屏空着 -->
+      <p class="count">{{ hasQuery ? '找到' : '全部' }} <b class="num">{{ results.length }}</b> 天</p>
 
-        <div v-if="!results.length" class="empty">
-          <Icon name="search" :size="26" />
-          <p>没有匹配的记录</p>
-          <button class="btn-ghost press" @click="reset">清空条件</button>
-        </div>
+      <div v-if="!results.length" class="empty">
+        <Icon name="search" :size="26" />
+        <p>没有匹配的记录</p>
+        <button class="btn-ghost press" @click="reset">清空条件</button>
+      </div>
 
-        <ul class="list">
-          <li v-for="r in results" :key="r.id">
-            <button class="rr press" @click="router.push('/day/' + r.date)">
-              <img v-if="r.photos[0]" :src="r.photos[0]" alt="" class="rr-img" loading="lazy" />
-              <div v-else class="rr-noimg"><Icon name="edit" :size="15" /></div>
-              <div class="rr-body">
-                <p class="rr-date num">
-                  {{ fromKey(r.date).getFullYear() }}.{{ String(fromKey(r.date).getMonth() + 1).padStart(2, '0') }}.{{ String(fromKey(r.date).getDate()).padStart(2, '0') }}
-                  <span v-if="r.starred" class="st">收藏</span>
-                </p>
-                <p class="rr-text">{{ (r.text || '只留下了照片').replace(/\n+/g, ' ') }}</p>
-                <div class="rr-meta">
-                  <span v-if="r.tags.length">{{ r.tags.map((t) => '#' + t).join(' ') }}</span>
-                  <span v-else-if="r.location">{{ r.location }}</span>
-                </div>
+      <ul class="list">
+        <li v-for="r in results" :key="r.id">
+          <button class="rr press" @click="router.push('/day/' + r.date)">
+            <img v-if="r.photos[0]" :src="r.photos[0]" alt="" class="rr-img" loading="lazy" />
+            <div v-else class="rr-noimg"><Icon name="edit" :size="15" /></div>
+            <div class="rr-body">
+              <p class="rr-date num">
+                {{ fromKey(r.date).getFullYear() }}.{{ String(fromKey(r.date).getMonth() + 1).padStart(2, '0') }}.{{ String(fromKey(r.date).getDate()).padStart(2, '0') }}
+                <span v-if="r.starred" class="st">收藏</span>
+              </p>
+              <p class="rr-text">{{ (r.text || '只留下了照片').replace(/\n+/g, ' ') }}</p>
+              <div class="rr-meta">
+                <span v-if="r.tags.length">{{ r.tags.map((t) => '#' + t).join(' ') }}</span>
+                <span v-else-if="r.location">{{ r.location }}</span>
               </div>
-            </button>
-          </li>
-        </ul>
-      </template>
+            </div>
+          </button>
+        </li>
+      </ul>
 
       <div style="height: 30px" />
     </div>

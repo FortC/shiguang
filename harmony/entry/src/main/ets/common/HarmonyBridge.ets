@@ -217,12 +217,19 @@ export class HarmonyBridge {
   /* ---------------- 保存 / 分享 / 导出 ---------------- */
 
   saveImage(base64: string, name: string, reqId: string): void {
-    this.doSaveImage(base64, name, reqId).catch((err: BusinessError) => {
+    this.doSaveMedia(base64, name, false, reqId).catch((err: BusinessError) => {
       this.reply(new Reply(false, this.reasonOf(err)), reqId);
     });
   }
 
-  private async doSaveImage(base64: string, name: string, reqId: string): Promise<void> {
+  /** 魔法工坊的成片：必须按 VIDEO 建条目，用 IMAGE 建的话相册扫描会当图片解析失败 */
+  saveVideo(base64: string, name: string, reqId: string): void {
+    this.doSaveMedia(base64, name, true, reqId).catch((err: BusinessError) => {
+      this.reply(new Reply(false, this.reasonOf(err)), reqId);
+    });
+  }
+
+  private async doSaveMedia(base64: string, name: string, video: boolean, reqId: string): Promise<void> {
     const ctx = this.ctx;
     if (!ctx) {
       this.reply(new Reply(false, 'error'), reqId);
@@ -230,11 +237,11 @@ export class HarmonyBridge {
     }
     const path = this.writeCache(name, base64);
     const helper = photoAccessHelper.getPhotoAccessHelper(ctx);
-    const ext = name.lastIndexOf('.') > 0 ? name.substring(name.lastIndexOf('.') + 1) : 'jpg';
+    const dot = name.lastIndexOf('.');
     const config: photoAccessHelper.PhotoCreationConfig = {
-      title: name.lastIndexOf('.') > 0 ? name.substring(0, name.lastIndexOf('.')) : name,
-      fileNameExtension: ext,
-      photoType: photoAccessHelper.PhotoType.IMAGE
+      title: dot > 0 ? name.substring(0, dot) : name,
+      fileNameExtension: dot > 0 ? name.substring(dot + 1) : (video ? 'mp4' : 'jpg'),
+      photoType: video ? photoAccessHelper.PhotoType.VIDEO : photoAccessHelper.PhotoType.IMAGE
     };
     const targets = await helper.showAssetsCreationDialog([fileUri.getUriFromPath(path)], [config]);
     if (targets.length === 0) {

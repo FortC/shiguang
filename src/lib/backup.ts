@@ -48,6 +48,7 @@ export interface BackupBundleV3 {
   checksum: string
   recordsCount: number
   photosCount: number
+  videosCount: number
   records: Rec[]
   settings: Partial<Settings>
 }
@@ -60,6 +61,8 @@ export interface LocalSnapshotMeta {
   appVersion: string
   recordsCount: number
   photosCount: number
+  /** 旧快照没有这个字段，读出来是 undefined，界面按 0 处理 */
+  videosCount?: number
   sizeBytes: number
   checksum: string
   filename: string
@@ -74,6 +77,7 @@ export interface ParsedBackup {
   settings: Partial<Settings> | null
   recordsCount: number
   photosCount: number
+  videosCount: number
   sizeBytes: number
   checksumValid: boolean | null
   diff: {
@@ -88,8 +92,10 @@ export type RestoreMode = 'merge-newer' | 'merge-backup' | 'overwrite'
 export interface LocalStorageSummary {
   recordsCount: number
   photosCount: number
+  videosCount: number
   recordsBytes: number
   photosBytes: number
+  videosBytes: number
   snapshotsCount: number
   snapshotsBytes: number
   totalAppBytes: number
@@ -116,6 +122,7 @@ function sanitizeSettingsForBackup(s: Settings): Partial<Settings> {
 export async function buildBackupBundle(note = ''): Promise<BackupBundleV3> {
   const records: Rec[] = JSON.parse(JSON.stringify(state.records))
   const photosCount = records.reduce((n, r) => n + r.photos.length, 0)
+  const videosCount = records.reduce((n, r) => n + r.videos.length, 0)
   const checksum = await sha256Text(JSON.stringify(records))
   return {
     app: 'shiguang',
@@ -127,6 +134,7 @@ export async function buildBackupBundle(note = ''): Promise<BackupBundleV3> {
     checksum,
     recordsCount: records.length,
     photosCount,
+    videosCount,
     records,
     settings: sanitizeSettingsForBackup(state.settings),
   }
@@ -172,12 +180,18 @@ export async function getLocalStorageSummary(): Promise<LocalStorageSummary> {
   let recordsBytes = 0
   let photosBytes = 0
   let photosCount = 0
+  let videosBytes = 0
+  let videosCount = 0
   for (const r of state.records) {
     photosCount += r.photos.length
     for (const p of r.photos) {
       photosBytes += p.length
     }
-    const metaOnly = { ...r, photos: [] }
+    videosCount += r.videos.length
+    for (const v of r.videos) {
+      videosBytes += v.length
+    }
+    const metaOnly = { ...r, photos: [], videos: [] }
     recordsBytes += enc.encode(JSON.stringify(metaOnly)).byteLength
   }
 
@@ -205,11 +219,13 @@ export async function getLocalStorageSummary(): Promise<LocalStorageSummary> {
   return {
     recordsCount: state.records.length,
     photosCount,
+    videosCount,
     recordsBytes,
     photosBytes,
+    videosBytes,
     snapshotsCount: snaps.length,
     snapshotsBytes,
-    totalAppBytes: recordsBytes + photosBytes + snapshotsBytes,
+    totalAppBytes: recordsBytes + photosBytes + videosBytes + snapshotsBytes,
     browserQuota,
     browserUsage,
     persisted,
@@ -281,6 +297,7 @@ export async function createLocalSnapshot(
     appVersion: bundle.appVersion,
     recordsCount: bundle.recordsCount,
     photosCount: bundle.photosCount,
+    videosCount: bundle.videosCount,
     sizeBytes,
     checksum: bundle.checksum,
     filename,
@@ -431,6 +448,7 @@ export async function parseBackupText(text: string): Promise<ParsedBackup> {
   }
 
   const photosCount = normalized.reduce((n, r) => n + r.photos.length, 0)
+  const videosCount = normalized.reduce((n, r) => n + r.videos.length, 0)
   const settings = obj && obj.settings && typeof obj.settings === 'object' ? (obj.settings as Partial<Settings>) : null
 
   return {
@@ -442,6 +460,7 @@ export async function parseBackupText(text: string): Promise<ParsedBackup> {
     settings,
     recordsCount: normalized.length,
     photosCount,
+    videosCount,
     sizeBytes: new TextEncoder().encode(text).byteLength,
     checksumValid,
     diff: { newDates, conflictDates, onlyLocalDates },

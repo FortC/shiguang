@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { CLOUD_ENABLED } from '@/lib/features'
 
 /**
  * 浏览器「后退」检测。
@@ -40,6 +41,7 @@ const router = createRouter({
     // 记录
     { path: '/day/:date', name: 'day', component: () => import('@/views/DayView.vue'), meta: { tab: 'today' } },
     { path: '/edit/:date', name: 'edit', component: () => import('@/views/EditView.vue'), meta: { tab: 'today' } },
+    { path: '/magic/:date', name: 'magic', component: () => import('@/views/MagicView.vue') },
     { path: '/search', name: 'search', component: () => import('@/views/SearchView.vue'), meta: { tab: 'today' } },
 
     // 输出
@@ -52,8 +54,13 @@ const router = createRouter({
     { path: '/stats', name: 'stats', component: () => import('@/views/StatsView.vue') },
     { path: '/tags', name: 'tags', component: () => import('@/views/TagsView.vue') },
     { path: '/backup', name: 'backup', component: () => import('@/views/BackupView.vue') },
-    { path: '/account', name: 'account', component: () => import('@/views/AccountView.vue') },
-    { path: '/admin', name: 'admin', component: () => import('@/views/AdminView.vue') },
+    // 账号与云端：去云构建下不注册，页面 chunk 也不会产出
+    ...(CLOUD_ENABLED
+      ? [
+          { path: '/account', name: 'account', component: () => import('@/views/AccountView.vue') },
+          { path: '/admin', name: 'admin', component: () => import('@/views/AdminView.vue') },
+        ]
+      : []),
     { path: '/about', name: 'about', component: () => import('@/views/AboutView.vue') },
     { path: '/settings', name: 'settings', component: () => import('@/views/SettingsView.vue') },
     { path: '/legal/:doc', name: 'legal', component: () => import('@/views/LegalView.vue') },

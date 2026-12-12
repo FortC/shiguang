@@ -34,7 +34,11 @@ const draft = reactive<Rec>(existing ? JSON.parse(JSON.stringify(existing)) : em
  * 多图之后 photos 是几 MB 的 base64，每次打字都 JSON.stringify 一遍会明显卡顿。
  */
 function snapOf(r: Rec): string {
-  return JSON.stringify({ ...r, photos: r.photos.map(fingerprint) })
+  return JSON.stringify({
+    ...r,
+    photos: r.photos.map(fingerprint),
+    videos: (r.videos || []).map(fingerprint),
+  })
 }
 
 const initialSnapshot = snapOf(draft)
@@ -512,14 +516,23 @@ function quickTag(t: string) {
 
 /* ---------------- 保存 ---------------- */
 
-function save() {
-  if (!draft.photos.length && !draft.text.trim()) {
+/** 一条记录最多几段视频：每段 1MB 上下，再多备份包就不好搬了 */
+const MAX_VIDEOS = 3
+
+function removeVideo(i: number) {
+  draft.videos.splice(i, 1)
+}
+
+/** 落盘当前草稿，不跳转。返回是否真的存了 */
+function persist(): boolean {
+  if (!draft.photos.length && !draft.text.trim() && !draft.videos.length) {
     toast('至少放一张照片，或写一句话')
-    return
+    return false
   }
   const next: Rec = {
     ...draft,
     photos: [...draft.photos],
+    videos: [...(draft.videos || [])],
     tags: [...draft.tags],
     date: pickerDate.value,
   }
@@ -528,14 +541,31 @@ function save() {
     const target = byDate.value.get(next.date)
     if (target) {
       toast('目标日期已有记录，换一天试试')
-      return
+      return false
     }
   }
   upsertRecord(next)
+  return true
+}
+
+function save() {
+  if (!persist()) return
   saved.value = true
   haptic('success')
   toast('已保存')
   router.replace('/day/' + pickerDate.value)
+}
+
+/**
+ * 进魔法工坊前先把草稿落盘。
+ *
+ * 工坊要读当天记录里的照片来选图；草稿留在内存里的话，出来时这一页已经重建，
+ * 没保存的文字就白写了。
+ */
+function goMagic() {
+  if (dirty.value && !persist()) return
+  saved.value = true
+  router.push('/magic/' + key.value)
 }
 
 let leaving = false
@@ -576,6 +606,9 @@ onBeforeUnmount(() => {
     <AppBar :title="existing ? '编辑记录' : '写一条记录'">
       <template #left>
         <button class="txt press" @click="guardLeave().then((ok) => ok && router.back())">取消</button>
+        <button class="magic press" aria-label="魔法工坊" @click="goMagic">
+          <Icon name="sparkle" :size="17" />
+        </button>
       </template>
       <template #right>
         <button class="save press" @click="save">保存</button>
@@ -659,6 +692,28 @@ onBeforeUnmount(() => {
             {{ draft.photos.length ? '换一张氛围底图' : '用一张氛围底图' }}
           </button>
           <span v-if="draft.photos.length > 1" class="drag-tip">长按照片可拖动排序</span>
+        </div>
+      </section>
+
+      <!-- 魔法工坊生成的视频 -->
+      <section v-if="draft.videos.length" class="pt-sec">
+        <header class="sec-hd">
+          <h2>
+            视频
+            <em class="sec-n num">{{ draft.videos.length }}</em>
+          </h2>
+          <button class="add-more press" @click="goMagic">
+            <Icon name="sparkle" :size="13" :stroke="2.2" />
+            <span>再做一段</span>
+          </button>
+        </header>
+        <div class="vids">
+          <div v-for="(v, i) in draft.videos" :key="fingerprint(v)" class="vcell">
+            <video :src="v" muted loop autoplay playsinline preload="metadata" />
+            <button class="rm press" :aria-label="`删除第 ${i + 1} 段视频`" @click="removeVideo(i)">
+              <Icon name="close" :size="10" :stroke="2.6" />
+            </button>
+          </div>
         </div>
       </section>
 
@@ -868,6 +923,43 @@ onBeforeUnmount(() => {
   color: var(--on-accent);
   font-size: 13px;
   font-weight: 600;
+}
+/* 魔法按钮：放在左上角「取消」旁边，琥珀色一眼能认出来 */
+.magic {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: var(--accent-wash);
+}
+
+/* 视频 */
+.vids {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.vids::-webkit-scrollbar {
+  display: none;
+}
+.vcell {
+  position: relative;
+  flex: none;
+  width: 92px;
+  height: 108px;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.vcell video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 /* 日期 */

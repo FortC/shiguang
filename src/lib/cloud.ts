@@ -385,40 +385,51 @@ export async function uploadCloudBackup(
   quota_bytes: number
 }> {
   const blobMap = new Map<string, { bytes: Uint8Array; mime: string }>()
-  const totalPhotos =
-    state.records.reduce((n, r) => n + r.photos.length, 0) +
+  const totalMedia =
+    state.records.reduce((n, r) => n + r.photos.length + r.videos.length, 0) +
     (state.settings.avatar?.startsWith('data:') ? 1 : 0)
 
   let hashed = 0
-  onProgress?.({ phase: 'hashing', done: 0, total: Math.max(1, totalPhotos), message: '正在计算照片指纹…' })
+  onProgress?.({ phase: 'hashing', done: 0, total: Math.max(1, totalMedia), message: '正在计算照片指纹…' })
+
+  /** dataURL → blob 引用；解码不了就原样保留（atmo 路径等） */
+  async function compactOne(src: string): Promise<string> {
+    if (!src.startsWith('data:')) return src
+    const decoded = decodeDataUrl(src)
+    if (!decoded) return src
+    const sha = await sha256Hex(decoded.bytes)
+    if (!blobMap.has(sha)) blobMap.set(sha, decoded)
+    return `blob:${sha}`
+  }
 
   const compactRecords: Rec[] = []
   for (const r of state.records) {
     const compactPhotos: string[] = []
     for (const p of r.photos) {
-      if (p.startsWith('data:')) {
-        const decoded = decodeDataUrl(p)
-        if (decoded) {
-          const sha = await sha256Hex(decoded.bytes)
-          if (!blobMap.has(sha)) blobMap.set(sha, decoded)
-          compactPhotos.push(`blob:${sha}`)
-        } else {
-          compactPhotos.push(p)
-        }
-      } else {
-        compactPhotos.push(p)
-      }
+      compactPhotos.push(await compactOne(p))
       hashed++
       onProgress?.({
         phase: 'hashing',
         done: hashed,
-        total: Math.max(1, totalPhotos),
-        message: `正在校验照片 ${hashed}/${Math.max(1, totalPhotos)}`,
+        total: Math.max(1, totalMedia),
+        message: `正在校验照片 ${hashed}/${Math.max(1, totalMedia)}`,
+      })
+    }
+    const compactVideos: string[] = []
+    for (const v of r.videos) {
+      compactVideos.push(await compactOne(v))
+      hashed++
+      onProgress?.({
+        phase: 'hashing',
+        done: hashed,
+        total: Math.max(1, totalMedia),
+        message: `正在校验视频 ${hashed}/${Math.max(1, totalMedia)}`,
       })
     }
     compactRecords.push({
       ...JSON.parse(JSON.stringify(r)),
       photos: compactPhotos,
+      videos: compactVideos,
     })
   }
 
@@ -525,22 +536,25 @@ export async function downloadCloudSnapshotAsBackup(
     for (const p of r.photos || []) {
       if (typeof p === 'string' && p.startsWith('blob:')) needed.add(p.slice(5))
     }
+    for (const v of r.videos || []) {
+      if (typeof v === 'string' && v.startsWith('blob:')) needed.add(v.slice(5))
+    }
   }
   if (typeof payload.settings?.avatar === 'string' && payload.settings.avatar.startsWith('blob:')) {
     needed.add(payload.settings.avatar.slice(5))
   }
 
-  // 先索引本机已有照片，命中的直接复用，不用重复下载
+  // 先索引本机已有的照片和视频，命中的直接复用，不用重复下载
   const resolved = new Map<string, string>()
   if (needed.size > 0) {
     for (const r of state.records) {
-      for (const p of r.photos) {
-        if (!p.startsWith('data:')) continue
-        const decoded = decodeDataUrl(p)
+      for (const src of [...r.photos, ...r.videos]) {
+        if (!src.startsWith('data:')) continue
+        const decoded = decodeDataUrl(src)
         if (!decoded) continue
         const sha = await sha256Hex(decoded.bytes)
         if (needed.has(sha) && !resolved.has(sha)) {
-          resolved.set(sha, p)
+          resolved.set(sha, src)
         }
       }
     }
@@ -580,6 +594,9 @@ export async function downloadCloudSnapshotAsBackup(
     ...r,
     photos: (r.photos || [])
       .map((p) => (typeof p === 'string' && p.startsWith('blob:') ? resolved.get(p.slice(5)) || '' : p))
+      .filter(Boolean),
+    videos: (r.videos || [])
+      .map((v) => (typeof v === 'string' && v.startsWith('blob:') ? resolved.get(v.slice(5)) || '' : v))
       .filter(Boolean),
   }))
 

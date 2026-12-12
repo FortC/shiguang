@@ -49,7 +49,7 @@ function has(key: string | null) {
 }
 .mh {
   font-size: 10.5px;
-  color: var(--ink-3);
+  color: var(--ink-2);
   letter-spacing: 0.1em;
   margin-bottom: 5px;
 }
@@ -71,7 +71,7 @@ function has(key: string | null) {
   background: var(--accent);
 }
 .c.f {
-  opacity: 0.34;
+  opacity: 0.5;
 }
 .c.t {
   background: var(--accent-wash);

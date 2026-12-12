@@ -18,6 +18,7 @@ import {
   harmonyPickText,
   harmonySaveImage,
   harmonySaveText,
+  harmonySaveVideo,
   harmonySetStatusBar,
   harmonyShareImage,
 } from './harmony'
@@ -387,6 +388,7 @@ async function takeOne(source: PhotoSource): Promise<PhotoPickResult> {
 
 type MediaStorePlugin = {
   save(options: { base64: string; name: string }): Promise<{ uri: string }>
+  saveVideo(options: { base64: string; name: string }): Promise<{ uri: string }>
 }
 
 const MediaStore = registerPlugin<MediaStorePlugin>('MediaStore')
@@ -425,6 +427,43 @@ export async function saveImage(
   } catch {
     // 老系统或无权限时退化为系统分享面板（可另存到相册/文件）
     return (await shareImage(dataURL, filename)) ? 'shared' : 'failed'
+  }
+}
+
+/**
+ * 保存视频到系统相册（Android MediaStore.Video / 鸿蒙 PhotoType.VIDEO / Web 下载）。
+ *
+ * 不能复用 saveImage：图片接口会按 IMAGE 建相册条目，mp4 写进去后系统扫描
+ * 解析失败，条目会被清掉，用户在相册里根本找不到。
+ */
+export async function saveVideo(dataURL: string, filename: string): Promise<'saved' | 'failed'> {
+  if (!isNative) {
+    const a = document.createElement('a')
+    a.href = dataURL
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    return 'saved'
+  }
+
+  const base64 = dataURL.slice(dataURL.indexOf(',') + 1)
+
+  if (isHarmony) {
+    const r = await harmonySaveVideo(base64, filename)
+    if (r.ok) {
+      haptic('success')
+      return 'saved'
+    }
+    return 'failed'
+  }
+
+  try {
+    await MediaStore.saveVideo({ base64, name: filename })
+    haptic('success')
+    return 'saved'
+  } catch {
+    return 'failed'
   }
 }
 

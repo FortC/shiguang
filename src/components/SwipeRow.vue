@@ -129,6 +129,9 @@ defineExpose({ close })
   z-index: 1;
   background: var(--surface);
   border-radius: var(--r-lg);
+  /* 高度是小数像素时，底下那层操作按钮会在底边漏出 1px 的绿/红条；
+     外面套一圈同色描边把它盖住（会被 .sw 的 overflow 裁掉，不会外扩） */
+  box-shadow: 0 0 0 1px var(--surface);
   will-change: transform;
   touch-action: pan-y;
 }

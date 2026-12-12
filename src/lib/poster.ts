@@ -10,7 +10,7 @@ export const DAY_STYLES: { key: DayStyle; label: string; desc: string }[] = [
   { key: 'polaroid', label: '白框', desc: '大留白相框 · 干净' },
   { key: 'film', label: '齿孔', desc: '黑底齿孔 · 颗粒感' },
   { key: 'cinema', label: '宽幕', desc: '2.35:1 · 字幕排版' },
-  { key: 'color', label: '取色', desc: '用照片主色铺底' },
+  { key: 'color', label: '取色', desc: '照片主色铺底' },
 ]
 
 const SERIF = '"Songti SC","Source Han Serif SC","Noto Serif SC","STSong","SimSun",serif'

@@ -23,6 +23,7 @@ interface HarmonyNative {
   pickPhoto(source: string, max: number, reqId: string): void
   pickText(reqId: string): void
   saveImage(base64: string, name: string, reqId: string): void
+  saveVideo(base64: string, name: string, reqId: string): void
   shareImage(base64: string, name: string, text: string, reqId: string): void
   saveText(text: string, name: string, reqId: string): void
   setStatusBar(dark: boolean, color: string): void
@@ -139,6 +140,11 @@ export function harmonyPickText(): Promise<HarmonyPayload> {
 
 export function harmonySaveImage(base64: string, name: string): Promise<HarmonyPayload> {
   return call('saveImage', [base64, name], 60_000)
+}
+
+/** 存视频必须走单独的桥方法：按 IMAGE 建相册条目的话，成片在相册里根本扫不出来 */
+export function harmonySaveVideo(base64: string, name: string): Promise<HarmonyPayload> {
+  return call('saveVideo', [base64, name], 60_000)
 }
 
 export function harmonyShareImage(base64: string, name: string, text: string): Promise<HarmonyPayload> {

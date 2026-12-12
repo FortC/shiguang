@@ -114,7 +114,7 @@ function goBack() {
           @click="style = s.key"
         >
           <span class="pk-t serif">{{ s.label }}</span>
-          <span class="pk-d">{{ s.desc }}</span>
+          <span class="pk-d"><i v-for="(seg, i) in s.desc.split(' · ')" :key="i">{{ seg }}</i></span>
         </button>
       </div>
 
@@ -205,8 +205,9 @@ function goBack() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 10px 2px 9px;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 10px 3px 9px;
   border-radius: 10px;
   border: 1px solid var(--line-soft);
   background: var(--card);
@@ -220,12 +221,19 @@ function goBack() {
   color: var(--ink);
   letter-spacing: 0.06em;
 }
+/* 说明按「 · 」拆成两行：五张卡等高，也不再把词从中间切断 */
 .pk-d {
-  font-size: 8.5px;
-  color: var(--ink-4);
+  font-size: 9px;
+  color: var(--ink-3);
   text-align: center;
-  line-height: 1.3;
-  padding: 0 2px;
+  line-height: 1.4;
+  padding: 0 1px;
+  min-height: 2.8em;
+  overflow: hidden;
+}
+.pk-d i {
+  display: block;
+  font-style: normal;
 }
 .bar {
   flex: none;

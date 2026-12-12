@@ -238,6 +238,13 @@ function openViewer(i: number, byTap = true) {
   haptic('light')
 }
 
+/** 视频默认静音循环播放，点一下暂停/继续 */
+function toggleVid(e: Event) {
+  const el = e.currentTarget as HTMLVideoElement
+  if (el.paused) void el.play().catch(() => undefined)
+  else el.pause()
+}
+
 function onStar() {
   if (!rec.value) return
   const on = toggleStar(rec.value.id)
@@ -319,7 +326,7 @@ async function del() {
         </div>
         <span v-if="rec.photos.length > 1" class="cnt num">{{ idx + 1 }} / {{ rec.photos.length }}</span>
       </div>
-      <div v-else class="noimg">
+      <div v-else-if="!rec.videos.length" class="noimg">
         <span>这一天只留下了文字</span>
       </div>
 
@@ -348,6 +355,22 @@ async function del() {
           <button v-for="t in rec.tags" :key="t" class="tag press" @click="router.push('/search?tag=' + encodeURIComponent(t))">#{{ t }}</button>
         </div>
 
+        <!-- 魔法工坊生成的视频：静音循环播放，点一下可以暂停 -->
+        <div v-if="rec.videos.length" class="vids">
+          <video
+            v-for="(v, i) in rec.videos"
+            :key="i"
+            :src="v"
+            class="vid"
+            autoplay
+            loop
+            muted
+            playsinline
+            preload="metadata"
+            @click="toggleVid"
+          />
+        </div>
+
         <!-- 同色回响：历史上的今天，是同一个颜色 -->
         <div v-if="echoes.length" class="echo">
           <p class="echo-hd">同色的日子</p>
@@ -372,15 +395,6 @@ async function del() {
       </div>
     </div>
 
-    <div v-if="rec" class="bottom">
-      <button class="b2 press" @click="router.push('/edit/' + key)">
-        <Icon name="edit" :size="18" />
-      </button>
-      <button class="b1 press" @click="router.push('/share/' + key)">
-        <Icon name="share" :size="17" /> 生成分享卡片
-      </button>
-    </div>
-
     <Sheet :open="menuOpen" title="记录操作" @close="menuOpen = false">
       <div class="menu">
         <button v-if="rec" class="mrow press" @click="menuOpen = false; router.push('/edit/' + key)">
@@ -388,6 +402,9 @@ async function del() {
         </button>
         <button v-if="rec" class="mrow press" @click="menuOpen = false; router.push('/share/' + key)">
           <Icon name="share" :size="18" /><span>生成分享卡片</span>
+        </button>
+        <button v-if="rec" class="mrow press" @click="menuOpen = false; router.push('/magic/' + key)">
+          <Icon name="sparkle" :size="18" /><span>魔法工坊</span>
         </button>
         <button v-if="rec" class="mrow press" @click="menuOpen = false; onStar()">
           <Icon name="star" :size="18" :fill="rec.starred" /><span>{{ rec.starred ? '取消收藏' : '收藏这一天' }}</span>
@@ -506,8 +523,7 @@ async function del() {
 }
 .noimg {
   padding: 44px 18px 10px;
-}
-.noimg span {
+}.noimg span {
   display: block;
   padding: 40px 0;
   text-align: center;
@@ -516,6 +532,21 @@ async function del() {
   letter-spacing: 0.08em;
   border-radius: var(--r-lg);
   background: var(--surface-2);
+}
+
+/* 魔法工坊的视频 */
+.vids {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 4px;
+}
+.vid {
+  width: 100%;
+  max-height: 62vh;
+  display: block;
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  object-fit: contain;
 }
 
 .body {
@@ -688,40 +719,6 @@ async function del() {
 }
 .dn[disabled] {
   opacity: 0.4;
-}
-
-.bottom {
-  flex: none;
-  display: flex;
-  gap: 9px;
-  padding: 9px 14px calc(11px + var(--safe-b));
-  background: var(--bar-bg);
-  backdrop-filter: blur(16px);
-  border-top: 1px solid var(--line-soft);
-}
-.b1 {
-  flex: 1;
-  height: 46px;
-  border-radius: var(--r-md);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  font-size: 13.5px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--on-solid);
-  background: var(--btn-solid);
-}
-.b2 {
-  width: 52px;
-  height: 46px;
-  border-radius: var(--r-md);
-  display: grid;
-  place-items: center;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
-  color: var(--ink-2);
 }
 
 .empty {

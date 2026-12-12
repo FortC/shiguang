@@ -25,4 +25,7 @@ __pycache__/
 # easy-publish-check 项目配置
 .easy-publish.json
 
+# 本地工作目录（截图对比、临时脚本等），不进仓库
+.workbuddy/
+
 # 交付物：release/ 里的 APK 有意提交，方便直接下载

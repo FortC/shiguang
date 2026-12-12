@@ -30,6 +30,7 @@ import {
   type SyncProgress,
 } from '@/lib/cloud'
 import { formatBytes } from '@/lib/crypto'
+import { CLOUD_ENABLED } from '@/lib/features'
 import { haptic, isNative, pickTextFile, platform } from '@/lib/native'
 import { askConfirm } from '@/lib/dialog'
 import { toast } from '@/lib/toast'
@@ -325,7 +326,7 @@ async function confirmRestore() {
       </template>
     </AppBar>
 
-    <div class="seg-wrap">
+    <div v-if="CLOUD_ENABLED" class="seg-wrap">
       <div class="seg full-seg">
         <button :class="{ on: tab === 'local' }" @click="tab = 'local'">本机存储与快照</button>
         <button :class="{ on: tab === 'cloud' }" @click="tab = 'cloud'; isLoggedIn && loadCloud(true)">
@@ -342,17 +343,21 @@ async function confirmRestore() {
             <div class="card-ic"><Icon name="hardDrive" :size="18" /></div>
             <div class="card-tt">
               <b>本机数据概览</b>
-              <span>{{ stats.total }} 条日记 · {{ stats.photos }} 张照片</span>
+              <span>{{ stats.total }} 条日记 · {{ stats.photos }} 张照片<template v-if="stats.videos"> · {{ stats.videos }} 段视频</template></span>
             </div>
             <span class="pill" :class="{ ok: summary?.persisted === true }">
               {{ summary?.persisted === true ? '持久化已保护' : isNative ? '私有沙盒' : '标准存储' }}
             </span>
           </div>
 
-          <div v-if="summary" class="stat-grid">
+          <div v-if="summary" class="stat-grid" :class="{ quad: summary.videosBytes > 0 }">
             <div class="sg">
               <b class="num">{{ formatBytes(summary.photosBytes) }}</b>
               <span>照片体积</span>
+            </div>
+            <div v-if="summary.videosBytes > 0" class="sg">
+              <b class="num">{{ formatBytes(summary.videosBytes) }}</b>
+              <span>视频体积</span>
             </div>
             <div class="sg">
               <b class="num">{{ formatBytes(summary.recordsBytes) }}</b>
@@ -429,7 +434,7 @@ async function confirmRestore() {
                 <span class="badge num">{{ formatBytes(s.sizeBytes) }}</span>
               </div>
               <p class="si-meta num">
-                {{ s.recordsCount }} 条记录 · {{ s.photosCount }} 张照片 · v{{ s.appVersion }}
+                {{ s.recordsCount }} 条记录 · {{ s.photosCount }} 张照片<template v-if="s.videosCount"> · {{ s.videosCount }} 段视频</template> · v{{ s.appVersion }}
               </p>
               <div class="si-acts">
                 <button class="sbtn primary press" @click="previewLocalSnap(s)">还原</button>
@@ -442,7 +447,7 @@ async function confirmRestore() {
       </template>
 
       <!-- ==================== 云端保存（发布服务器 · 1 GB） ==================== -->
-      <template v-else>
+      <template v-else-if="CLOUD_ENABLED">
         <!-- 未登录 -->
         <section v-if="!isLoggedIn" class="card-box center-box">
           <div class="big-ic"><Icon name="cloud" :size="28" /></div>
@@ -570,7 +575,7 @@ async function confirmRestore() {
         <p class="rs-src">{{ restoreSource }}</p>
         <div class="rs-stats">
           <div><b class="num">{{ restoreParsed.recordsCount }}</b><span>备份记录</span></div>
-          <div><b class="num">{{ restoreParsed.photosCount }}</b><span>包含照片</span></div>
+          <div><b class="num">{{ restoreParsed.photosCount }}</b><span>包含照片<template v-if="restoreParsed.videosCount"> · {{ restoreParsed.videosCount }} 段视频</template></span></div>
           <div><b class="num">{{ restoreParsed.diff.newDates }}</b><span>新增日期</span></div>
           <div><b class="num">{{ restoreParsed.diff.conflictDates }}</b><span>同日重叠</span></div>
         </div>
@@ -703,6 +708,10 @@ async function confirmRestore() {
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--line-soft);
+}
+/* 有视频时多一格：改成 2×2，别在第二行孤零零挂一个 */
+.stat-grid.quad {
+  grid-template-columns: repeat(2, 1fr);
 }
 .sg {
   display: flex;

@@ -14,16 +14,26 @@ import {
   CloudApiError,
   type CloudUser,
 } from '@/lib/cloud'
+import { CLOUD_ENABLED } from '@/lib/features'
 import { lsGet, lsSet } from '@/lib/storage'
 
 const K_TOKEN = 'auth.token'
 const K_USER = 'auth.user'
 
+/**
+ * 去云构建下不读本机残留的会话。
+ *
+ * 鸿蒙版是全新安装，本来不会有 token；但「同一个 WebView 源被复用过」
+ * 或日后从带云版本迁移数据时，残留 token 会让界面以为登录了，
+ * 而实际接口全是空实现 —— 那比直接不显示账号更糟。
+ */
 function loadToken(): string {
+  if (!CLOUD_ENABLED) return ''
   return lsGet(K_TOKEN) || ''
 }
 
 function loadCachedUser(): CloudUser | null {
+  if (!CLOUD_ENABLED) return null
   const raw = lsGet(K_USER)
   if (!raw) return null
   try {

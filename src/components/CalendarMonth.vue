@@ -84,7 +84,7 @@ function hue(key: string | null) {
 .wd {
   text-align: center;
   font-size: 10px;
-  color: var(--ink-4);
+  color: var(--ink-3);
   letter-spacing: 0.02em;
 }
 .grid {
@@ -107,8 +107,9 @@ function hue(key: string | null) {
 .cell.empty {
   background: transparent;
 }
+/* 未来的日期要显得「还没到」，但不能淡到读不出来 —— 0.38 时数字对底色只有 1.5:1 */
 .cell.future {
-  opacity: 0.38;
+  opacity: 0.62;
 }
 .cell.has:not(.shot) {
   background: var(--surface);
